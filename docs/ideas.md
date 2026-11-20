@@ -14,7 +14,7 @@ Ideas under discussion. Nothing in this file is built yet. When an idea is built
 | [Best-run records](#best-run-records) | Under discussion, not built |
 | [Minimum loadout at level start](#minimum-loadout-at-level-start) | Under discussion, not built |
 | [Cheat codes](#cheat-codes) | Under discussion, not built |
-| [Multiplayer over WebRTC](#multiplayer-over-webrtc) | Under discussion, not built |
+| [Multiplayer over WebRTC](#multiplayer-over-webrtc) | Versus built (2 players, copy-paste codes). Co-op, TURN relay and prediction not built |
 
 ### Discarded
 
@@ -185,6 +185,8 @@ Goal: cheat codes that work the same on desktop and on phones.
 3. **Level skip and the save.** Does a skipped level count as cleared for the [level select](#level-select) flag?
 
 ## Multiplayer over WebRTC
+
+**Built so far:** 2-player versus in its own arena (see [gameplay.md](gameplay.md#versus-2-players)): host-authoritative `ArenaWorld`, a WebRTC data channel with copy-paste codes, strict message checks, names up to 12 characters, green host and blue guest. Not built yet: co-op, a signaling server, TURN, client-side prediction and interpolation, more than 2 players.
 
 Goal: 2 to 4 players in two modes, on the same network code:
 
