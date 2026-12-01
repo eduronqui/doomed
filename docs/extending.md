@@ -33,7 +33,7 @@ After every change:
 3. Run `npm test`.
 4. Run `npm run dev` and look at the change in the game.
 
-Commit the source files and, after `npm run sprites`, also `src/assets/sprites.png`, `src/assets/sprites.json` and the character GIFs in `docs/images/characters/`.
+Commit the source files and, after `npm run sprites`, also `src/assets/sprites.png`, `src/assets/sprites.json` and the doc images in `docs/images/`.
 
 Dev mode helps you test a change fast. These URL parameters work only with `npm run dev`:
 
@@ -319,8 +319,8 @@ All sprites are drawn in code with the `Pix` class (`src/render/pixel.ts`) and b
 2. `buildArt()` in `src/render/art/catalog.ts` collects every sprite under its frame name.
 3. `npm run sprites` packs them into `src/assets/sprites.png` and writes the atlas `src/assets/sprites.json`.
 4. The game loads the sheet at boot and shows frames by name: `this.add.image(x, y, ATLAS, key.item('medkit'))` or `sprite.setFrame(...)`.
-5. `npm run sprites` also writes one GIF per character to `docs/images/characters/` (`scripts/character-gifs.mjs`): idle, walk and attack in each direction, then the corpse, at 4x scale with a transparent background. The marine holds the sidearm.
-6. `tests/sprites.test.mjs` fails if the committed sheet or a character GIF differs from the art code.
+5. `npm run sprites` also writes one GIF per character to `docs/images/characters/` (`scripts/character-gifs.mjs`): idle, walk and attack in each direction, then the corpse, at 4x scale with a transparent background. The marine holds the sidearm. It also writes one PNG at the same scale per item pickup (`item_*` frames, to `docs/images/items/`) and per weapon icon (`icon_*` frames, to `docs/images/weapons/`) (`scripts/doc-images.mjs`). A weapon pickup draws the weapon icon, so it gets no PNG in `items/`; its Items row uses the PNG in `weapons/`. The weapon, ammo and item tables in `docs/gameplay.md` show them.
+6. `tests/sprites.test.mjs` fails if the committed sheet, a character GIF or an item or weapon PNG differs from the art code.
 
 ### Where the art lives
 
@@ -465,9 +465,10 @@ Each weapon has a data file and an art file in `src/weapons/`, like the characte
    | `icon` | The 32 x 32 side-panel icon. A weapon pickup item can return it too, see `itemTexture()` in `src/render/art/items.ts`. |
 
    Then add `plasma: PLASMA_ART` to `WEAPON_ART` in `src/weapons/art.ts`.
-6. **Pickup:** add a weapon item (see [Items](#11-items)), and handle it like `'shotgun'` and `'rotary'` in `tryPickup()` in `src/sim/world.ts`.
+6. **Pickup:** add a weapon item (see [Items](#11-items)), and handle it like `'shotgun'` and `'rotary'` in `tryPickup()` in `src/sim/world.ts`. Its row in the Items table of `docs/gameplay.md` uses `images/weapons/plasma.png`.
 7. **Enemies (optional):** a monster with `ranged: 'hitscan'` and `weapon: 'plasma'` fires it (see [Monsters](#5-monsters)).
-8. Run `npm run sprites`.
+8. Run `npm run sprites`. It also writes `docs/images/weapons/plasma.png`.
+9. **Docs:** add a row to the Weapons table in `docs/gameplay.md` with `<img src="images/weapons/plasma.png" alt="Plasma Gun">` in the first column.
 
 ## 11. Items
 
@@ -478,7 +479,8 @@ Each weapon has a data file and an art file in `src/weapons/`, like the characte
 3. **Map character:** add a free letter to `SPAWNS` in `src/sim/level.ts`.
 4. **Art:** add a case to `itemTexture()` in `src/render/art/items.ts`. Draw the item small and low in the 32 x 32 cell. The catalog adds every `ITEM_NAMES` entry to the sheet automatically.
 5. **Glow (optional):** add a light in the item loop of `drawOverlay()` in `src/render/GameScene.ts`, like the keycards and the vital sphere.
-6. Run `npm run sprites`.
+6. Run `npm run sprites`. It also writes `docs/images/items/<kind>.png`.
+7. **Docs:** add a row to the Items table in `docs/gameplay.md` with `<img src="images/items/<kind>.png" alt="...">` in the first column.
 
 Every item placed in a map counts toward the "Items" stat. Items that monsters drop do not count.
 

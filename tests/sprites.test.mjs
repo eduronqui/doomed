@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { characterGifs } from '../scripts/character-gifs.mjs';
+import { spritePngs } from '../scripts/doc-images.mjs';
 import { decodePng } from '../scripts/png.mjs';
 import { CHARACTERS } from '../src/characters/art.ts';
 import { buildSheet } from '../src/render/art/catalog.ts';
@@ -41,6 +42,24 @@ describe('character GIFs', () => {
 
   it.each(gifs)('$file matches the art code (run `npm run sprites` after art changes)', ({ file, data }) => {
     expect(readFileSync(new URL(`../${file}`, import.meta.url)).equals(data)).toBe(true);
+  });
+});
+
+describe('item and weapon PNGs', () => {
+  const pngs = spritePngs(buildSheet());
+
+  it('has exactly one PNG per item pickup and weapon icon', () => {
+    for (const dir of new Set(pngs.map((p) => p.dir))) {
+      const committed = readdirSync(new URL(`../${dir}`, import.meta.url)).sort();
+      const expected = pngs.filter((p) => p.dir === dir).map((p) => p.file.slice(dir.length + 1)).sort();
+      expect(committed).toEqual(expected);
+    }
+  });
+
+  it.each(pngs)('$file matches the art code (run `npm run sprites` after art changes)', ({ file, width, height, rgba }) => {
+    const png = decodePng(readFileSync(new URL(`../${file}`, import.meta.url)));
+    expect([png.width, png.height]).toEqual([width, height]);
+    expect(Buffer.from(png.rgba).equals(Buffer.from(rgba))).toBe(true);
   });
 });
 

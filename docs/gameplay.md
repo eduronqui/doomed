@@ -162,16 +162,16 @@ When your health reaches 0, you die. The level music stops. After 1.4 seconds th
 
 ## Weapons
 
-| Slot | Weapon | Ammo | Damage per hit | Pellets | Fire delay | Range | Noise |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Combat Knife | none | 6 to 20 | 1 | 0.40 s | 1.25 tiles | silent |
-| 2 | Sidearm | 1 bullet | 5 to 15 | 1 | 0.38 s | 22 tiles | loud |
-| 3 | Pump Shotgun | 1 shell | 5 to 15 | 7 | 0.95 s | 18 tiles | loud |
-| 4 | Rotary Gun | 1 bullet | 5 to 15 | 1 | 0.11 s | 22 tiles | loud |
-| 5 | Grenade Launcher | 1 grenade | 10 to 20 on a direct hit, plus a blast | 1 | 0.80 s | 14 tiles of flight | loud |
-| 6 | Flamer | 1 fuel | 2 to 4, plus burning | cone | 0.09 s | 3.4 tiles | loud |
-| 7 | Arc Rifle | 1 cell | 18 to 26 to every enemy in the line | beam | 0.30 s | 24 tiles | loud |
-| 8 | Rift Cannon | 20 cells | 40 to 60 on a direct hit, plus a big blast | 1 | 1.50 s | 30 tiles of flight | loud |
+|  | Slot | Weapon | Ammo | Damage per hit | Pellets | Fire delay | Range | Noise |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="images/weapons/knife.png" alt="Combat Knife"> | 1 | Combat Knife | none | 6 to 20 | 1 | 0.40 s | 1.25 tiles | silent |
+| <img src="images/weapons/pistol.png" alt="Sidearm"> | 2 | Sidearm | 1 bullet | 5 to 15 | 1 | 0.38 s | 22 tiles | loud |
+| <img src="images/weapons/shotgun.png" alt="Pump Shotgun"> | 3 | Pump Shotgun | 1 shell | 5 to 15 | 7 | 0.95 s | 18 tiles | loud |
+| <img src="images/weapons/rotary.png" alt="Rotary Gun"> | 4 | Rotary Gun | 1 bullet | 5 to 15 | 1 | 0.11 s | 22 tiles | loud |
+| <img src="images/weapons/launcher.png" alt="Grenade Launcher"> | 5 | Grenade Launcher | 1 grenade | 10 to 20 on a direct hit, plus a blast | 1 | 0.80 s | 14 tiles of flight | loud |
+| <img src="images/weapons/flamer.png" alt="Flamer"> | 6 | Flamer | 1 fuel | 2 to 4, plus burning | cone | 0.09 s | 3.4 tiles | loud |
+| <img src="images/weapons/arc.png" alt="Arc Rifle"> | 7 | Arc Rifle | 1 cell | 18 to 26 to every enemy in the line | beam | 0.30 s | 24 tiles | loud |
+| <img src="images/weapons/rift.png" alt="Rift Cannon"> | 8 | Rift Cannon | 20 cells | 40 to 60 on a direct hit, plus a big blast | 1 | 1.50 s | 30 tiles of flight | loud |
 
 - Aim at the head or the body of an enemy. The line of aim goes through the cursor at gun height, so shots at the legs miss.
 - Guns hit instantly along the line of aim (hitscan). Each pellet spreads a little. The rotary gun spreads more than the sidearm. The shotgun spreads the most.
@@ -189,36 +189,37 @@ When your health reaches 0, you die. The level music stops. After 1.4 seconds th
 
 ### Ammo limits
 
-| Ammo | Max |
-| --- | --- |
-| Bullets | 200 |
-| Shells | 50 |
-| Grenades | 30 |
-| Fuel | 200 |
-| Cells | 300 |
+|  | Ammo | Max |
+| --- | --- | --- |
+| <img src="images/items/clip.png" alt="Clip of bullets"> | Bullets | 200 |
+| <img src="images/items/shells.png" alt="Box of shells"> | Shells | 50 |
+| <img src="images/items/grenades.png" alt="Box of grenades"> | Grenades | 30 |
+| <img src="images/items/fuel.png" alt="Fuel canister"> | Fuel | 200 |
+| <img src="images/items/cells.png" alt="Energy cell pack"> | Cells | 300 |
 
 ## Items
 
 You pick up an item when you walk over it. Stimpacks and medikits stay on the floor when your health is already 100 or more. You always pick up a vital sphere. Armor stays on the floor when your armor is already 100 or more. Ammo stays on the floor when that ammo is full.
 
-| Item | Effect |
-| --- | --- |
-| Stimpack | +10 health, up to 100 |
-| Medikit | +25 health, up to 100. The medikit in an exit closet is an emergency medikit (see Exit closet). |
-| Vital sphere | +100 health, up to 200 |
-| Combat vest | Sets armor to 100 |
-| Clip of bullets | +10 bullets (+5 if a Husk dropped it) |
-| Box of shells | +8 shells (+5 if a Shotgun Husk dropped it) |
-| Pump shotgun | Gives the shotgun and 8 shells |
-| Rotary gun | Gives the rotary gun and 20 bullets |
-| Box of grenades | +4 grenades |
-| Fuel canister | +50 fuel |
-| Energy cell pack | +40 cells |
-| Grenade launcher | Gives the grenade launcher and 6 grenades |
-| Flamer | Gives the flamer and 60 fuel |
-| Arc rifle | Gives the arc rifle and 40 cells |
-| Rift cannon | Gives the rift cannon and 160 cells (eight shots) |
-| Red, blue or yellow keycard | Opens doors of the same color in this level |
+|  | Item | Effect |
+| --- | --- | --- |
+| <img src="images/items/stimpack.png" alt="Stimpack"> | Stimpack | +10 health, up to 100 |
+| <img src="images/items/medkit.png" alt="Medikit"> | Medikit | +25 health, up to 100. The medikit in an exit closet is an emergency medikit (see Exit closet). |
+| <img src="images/items/sphere.png" alt="Vital sphere"> | Vital sphere | +100 health, up to 200 |
+| <img src="images/items/armor.png" alt="Combat vest"> | Combat vest | Sets armor to 100 |
+| <img src="images/items/clip.png" alt="Clip of bullets"> | Clip of bullets | +10 bullets (+5 if a Husk dropped it) |
+| <img src="images/items/shells.png" alt="Box of shells"> | Box of shells | +8 shells (+5 if a Shotgun Husk dropped it) |
+| <img src="images/weapons/shotgun.png" alt="Pump shotgun"> | Pump shotgun | Gives the shotgun and 8 shells |
+| <img src="images/weapons/rotary.png" alt="Rotary gun"> | Rotary gun | Gives the rotary gun and 20 bullets |
+| <img src="images/items/grenades.png" alt="Box of grenades"> | Box of grenades | +4 grenades |
+| <img src="images/items/fuel.png" alt="Fuel canister"> | Fuel canister | +50 fuel |
+| <img src="images/items/cells.png" alt="Energy cell pack"> | Energy cell pack | +40 cells |
+| <img src="images/weapons/launcher.png" alt="Grenade launcher"> | Grenade launcher | Gives the grenade launcher and 6 grenades |
+| <img src="images/weapons/flamer.png" alt="Flamer"> | Flamer | Gives the flamer and 60 fuel |
+| <img src="images/weapons/arc.png" alt="Arc rifle"> | Arc rifle | Gives the arc rifle and 40 cells |
+| <img src="images/weapons/rift.png" alt="Rift cannon"> | Rift cannon | Gives the rift cannon and 160 cells (eight shots) |
+| <img src="images/items/redkey.png" alt="Red keycard"> <img src="images/items/bluekey.png" alt="Blue keycard"> <img src="images/items/yellowkey.png" alt="Yellow keycard"> | Red, blue or yellow keycard | Opens doors of the same color in this level |
+| <img src="images/items/dogtag.png" alt="Dog tag"> | Dog tag | An easter egg in level 3. See the [Sergeant](#sergeant). |
 
 The "Items" stat counts the items placed in the map. Items that enemies drop do not count: ammo from Husks and Shotgun Husks, and stimpacks from Brutes and Shades. The emergency medikit of an exit closet does not count either.
 

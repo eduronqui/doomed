@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { encodePng } from './png.mjs';
 import { CHARACTER_GIF_DIR, characterGifs } from './character-gifs.mjs';
+import { spritePngs } from './doc-images.mjs';
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
@@ -15,6 +16,10 @@ try {
   mkdirSync(CHARACTER_GIF_DIR, { recursive: true });
   for (const { file, data } of characterGifs(sheet, CHARACTERS)) writeFileSync(file, data);
   console.log(`Wrote ${CHARACTERS.length} character GIFs to ${CHARACTER_GIF_DIR}`);
+  const pngs = spritePngs(sheet);
+  for (const dir of new Set(pngs.map((p) => p.dir))) mkdirSync(dir, { recursive: true });
+  for (const { file, data } of pngs) writeFileSync(file, data);
+  console.log(`Wrote ${pngs.length} item and weapon PNGs to docs/images`);
   const { drawCard } = await server.ssrLoadModule('/src/render/art/card.ts');
   const card = drawCard();
   writeFileSync('public/og.png', encodePng(card.width, card.height, card.rgba));
