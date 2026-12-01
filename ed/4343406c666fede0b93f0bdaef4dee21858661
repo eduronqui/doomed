@@ -1,0 +1,29 @@
+docs/extending.md
+  s_2a8c7c78ee9362::t_db7983a1a756ac 36,264-266,322-323
+docs/gameplay.md
+  s_2a8c7c78ee9362::t_b6842e28717dfa 121-122,133-134,311-312,320-321,324-325,333-334,337-338,347-348,351-352,360-361,364-365,375-376,379-380,386-387,390-391,398-399,402-403,410-411,414-415,421-422,425-426,435-436,439-440,451-452
+scripts/build-sprites.mjs
+  s_2a8c7c78ee9362::t_7d486acfdbecf7 4,14-17
+scripts/character-gifs.mjs
+  s_2a8c7c78ee9362::t_e18abb59ee2bfe 1-64
+scripts/gif.mjs
+  s_2a8c7c78ee9362::t_786913c6c2e16d 1-105
+tests/sprites.test.mjs
+  s_2a8c7c78ee9362::t_b4993d4147156e 3,5,35-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ed4343406c666fede0b93f0bdaef4dee21858661",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
