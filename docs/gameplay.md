@@ -118,6 +118,8 @@ The first difficulty pick on the title screen (click, Enter or Space) also start
 
 ## The Marine
 
+<img src="images/characters/marine.gif" alt="The Marine: idle, walk and attack in four directions, then the corpse" align="right">
+
 | Property | Value |
 | --- | --- |
 | Start health | 100 |
@@ -127,6 +129,8 @@ The first difficulty pick on the title screen (click, Enter or Space) also start
 | Speed | 5 tiles per second |
 | Start weapons | Combat knife, sidearm |
 | Start ammo | 40 bullets, 0 shells (60 on Recruit, 20 on Doomed) |
+
+<br clear="right">
 
 ### Armor
 
@@ -304,6 +308,8 @@ The time between attacks varies at random from 70% to 130% of the value in the t
 
 ### Husk
 
+<img src="images/characters/husk.gif" alt="The Husk: idle, walk and attack in four directions, then the corpse" align="right">
+
 A dead soldier with a sidearm. It is weak, but it shoots from range.
 
 - **It uses the Marine's guns.** Its shot has the sidearm sound and the sidearm spread, plus some aim error. You know what fires at you from the sound.
@@ -311,7 +317,11 @@ A dead soldier with a sidearm. It is weak, but it shoots from range.
 - **Trait: it searches, then wanders.** When it loses sight of you, it walks to the place where it last saw you. When it gets there, or after 5 seconds, it gives up. Then it walks around at random, at half speed, with short stops. If it sees you again, it hunts you again.
 - When it dies, it drops a clip with 5 bullets (10 on Recruit, 4 on Doomed).
 
+<br clear="right">
+
 ### Shotgun Husk
+
+<img src="images/characters/shotgunner.gif" alt="The Shotgun Husk: idle, walk and attack in four directions, then the corpse" align="right">
 
 A dead soldier with a pump shotgun. Its uniform is darker green, and you see the shotgun in its hands. Its label reads "Husk", the same as the plain Husk. Only its look and its gun tell them apart. These docs call it the Shotgun Husk.
 
@@ -320,7 +330,11 @@ A dead soldier with a pump shotgun. Its uniform is darker green, and you see the
 - It searches and wanders like the Husk when it loses sight of you.
 - When it dies, it drops 5 shells (10 on Recruit, 4 on Doomed).
 
+<br clear="right">
+
 ### Fiend
+
+<img src="images/characters/fiend.gif" alt="The Fiend: idle, walk and attack in four directions, then the corpse" align="right">
 
 A spiked brown demon. It throws fireballs and claws when you are close.
 
@@ -330,7 +344,11 @@ A spiked brown demon. It throws fireballs and claws when you are close.
 - Its fireball flies at 7.5 tiles per second. You can dodge it. A fireball explodes on walls, crates, barrels, other enemies or you.
 - Before a fireball, a glow shows in its hands.
 
+<br clear="right">
+
 ### Brute
+
+<img src="images/characters/brute.gif" alt="The Brute: idle, walk and attack in four directions, then the corpse" align="right">
 
 A hunched red horned demon with tusks and claws. It is fast, tough and fights only in melee.
 
@@ -339,7 +357,11 @@ A hunched red horned demon with tusks and claws. It is fast, tough and fights on
 - A closed door is the best way to escape from a Brute.
 - When it dies, it drops a stimpack.
 
+<br clear="right">
+
 ### Shade
+
+<img src="images/characters/shade.gif" alt="The Shade: idle, walk and attack in four directions, then the corpse. The image is opaque; in the game the Shade is see-through" align="right">
 
 A transparent Brute. It is a pale blue ghost of a Brute, and you can see through it.
 
@@ -350,14 +372,22 @@ A transparent Brute. It is a pale blue ghost of a Brute, and you can see through
 - Listen for it. Its growl is the same as the Brute's.
 - When it dies, it drops a stimpack, like a Brute.
 
+<br clear="right">
+
 ### Gunner
+
+<img src="images/characters/gunner.gif" alt="The Gunner: idle, walk and attack in four directions, then the corpse" align="right">
 
 A heavy Husk in dark armor with a red visor and a rotary gun.
 
 - Each attack is a burst of 6 shots, 0.12 seconds apart. The burst stops when it loses sight of you.
 - Its burst can pin you behind cover. A grenade lobbed over the cover is the classic answer.
 
+<br clear="right">
+
 ### Stalker
+
+<img src="images/characters/stalker.gif" alt="The Stalker: idle, walk and attack in four directions, then the corpse" align="right">
 
 A lean, dark violet demon with claws and spikes. It is the fastest enemy.
 
@@ -365,7 +395,11 @@ A lean, dark violet demon with claws and spikes. It is the fastest enemy.
 - **Trait: it leaps.** From up to 3.5 tiles away, with a clear path, it leaps at you, then attacks with its claws. It can leap once every 1.6 seconds.
 - Stay near walls to cut down its angles. The flamer's wide cone catches it while it circles.
 
+<br clear="right">
+
 ### Warden
+
+<img src="images/characters/warden.gif" alt="The Warden: idle, walk and attack in four directions, then the corpse" align="right">
 
 A steel-gray Brute in armor with a large shield.
 
@@ -373,14 +407,22 @@ A steel-gray Brute in armor with a large shield.
 - The shield turns slowly, at about 57° per second. Circle the Warden to hit it from the side or the back, or backstab it while it is calm.
 - The arc rifle beam and the rift cannon pass through the shield at full damage. The beam also hits everything behind it in the same line.
 
+<br clear="right">
+
 ### Hollow
+
+<img src="images/characters/hollow.gif" alt="The Hollow: idle, walk and attack in four directions, then the corpse" align="right">
 
 A hooded, floating shape with glowing eyes.
 
 - **Trait: it floats.** It ignores ledges, slime and lava, and it flies straight over pits and hazards to reach you.
 - Its wisps are slow, but they turn toward you while they fly. Break line of sight or shoot the Hollow first.
 
+<br clear="right">
+
 ### Sergeant
+
+<img src="images/characters/sergeant.gif" alt="The Sergeant: idle, walk and attack in four directions, then the corpse" align="right">
 
 A grinning soldier in a camo helmet and aviator sunglasses, with a beard and a pistol.
 
@@ -390,7 +432,11 @@ A grinning soldier in a camo helmet and aviator sunglasses, with a beard and a p
 - It is fragile. Close the distance or catch it between two side switches.
 - **Easter egg: the dog tag.** In level 3, the first Sergeant you kill drops a dog tag instead of a clip. When you pick it up, the Server Log shows "It reads: SGT CLEI." From then on, every Sergeant shows the name "Sgt Clei". You carry the tag like a weapon: it goes with you to the next levels and into the saved game. Continue keeps it. A New game, or a restart of level 3 after you die, starts without it, and the first Sergeant drops it again.
 
+<br clear="right">
+
 ### Gatekeeper (boss)
+
+<img src="images/characters/gatekeeper.gif" alt="The Gatekeeper: idle, walk and attack in four directions, then the corpse" align="right">
 
 A dark sorcerer in a long red-lined cape, with a crown of horns, glowing violet eyes and a staff. He floats above the floor and guards the gate in level 12. His death breaks the rift seal in front of the exit.
 
@@ -401,6 +447,8 @@ A dark sorcerer in a long red-lined cape, with a crown of horns, glowing violet 
 - **Phase 2 (below two thirds):** volleys of 5 bolts. Every 12 seconds he summons two Fiends at his sides, up to 4 at a time.
 - **Phase 3 (below one third):** volleys of 7 bolts. He summons Stalkers instead of Fiends, and every 7 seconds he fires a ring of 12 bolts in all directions.
 - Summoned enemies do not count in the kill total.
+
+<br clear="right">
 
 ## Sight layer
 

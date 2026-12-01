@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { characterGifs } from '../scripts/character-gifs.mjs';
 import { decodePng } from '../scripts/png.mjs';
+import { CHARACTERS } from '../src/characters/art.ts';
 import { buildSheet } from '../src/render/art/catalog.ts';
 import { ICONS, drawIcon } from '../src/render/art/favicon.ts';
 
@@ -27,6 +29,18 @@ describe('sprite sheet', () => {
         expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
       }
     }
+  });
+});
+
+describe('character GIFs', () => {
+  const gifs = characterGifs(buildSheet(), CHARACTERS);
+
+  it('has one GIF per character', () => {
+    expect(gifs.map((g) => g.file)).toEqual(CHARACTERS.map((k) => `docs/images/characters/${k}.gif`));
+  });
+
+  it.each(gifs)('$file matches the art code (run `npm run sprites` after art changes)', ({ file, data }) => {
+    expect(readFileSync(new URL(`../${file}`, import.meta.url)).equals(data)).toBe(true);
   });
 });
 

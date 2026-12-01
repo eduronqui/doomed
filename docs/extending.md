@@ -33,7 +33,7 @@ After every change:
 3. Run `npm test`.
 4. Run `npm run dev` and look at the change in the game.
 
-Commit the source files and, after `npm run sprites`, also `src/assets/sprites.png` and `src/assets/sprites.json`.
+Commit the source files and, after `npm run sprites`, also `src/assets/sprites.png`, `src/assets/sprites.json` and the character GIFs in `docs/images/characters/`.
 
 Dev mode helps you test a change fast. These URL parameters work only with `npm run dev`:
 
@@ -261,7 +261,9 @@ A monster is a data file, an art file and a map character.
 
 6. **Sound (optional):** set `alertSound` to an existing sound, or add a new one (see [Sound effects](#8-sound-effects)).
 
-7. Run `npm run sprites`, `npm run linter` and `npm test`.
+7. Run `npm run sprites`, `npm run linter` and `npm test`. `npm run sprites` also writes `docs/images/characters/wraith.gif`.
+
+8. **Docs:** add a `### Wraith` section under Enemies in `docs/gameplay.md`. Put the GIF right under the heading with `<img src="images/characters/wraith.gif" alt="..." align="right">`, and put `<br clear="right">` before the next heading, like the other monsters.
 
 The simulation, sight cones, names, health bars and corpses work for the new kind without more code.
 
@@ -317,7 +319,8 @@ All sprites are drawn in code with the `Pix` class (`src/render/pixel.ts`) and b
 2. `buildArt()` in `src/render/art/catalog.ts` collects every sprite under its frame name.
 3. `npm run sprites` packs them into `src/assets/sprites.png` and writes the atlas `src/assets/sprites.json`.
 4. The game loads the sheet at boot and shows frames by name: `this.add.image(x, y, ATLAS, key.item('medkit'))` or `sprite.setFrame(...)`.
-5. `tests/sprites.test.mjs` fails if the committed sheet differs from the art code.
+5. `npm run sprites` also writes one GIF per character to `docs/images/characters/` (`scripts/character-gifs.mjs`): idle, walk and attack in each direction, then the corpse, at 4x scale with a transparent background. The marine holds the sidearm.
+6. `tests/sprites.test.mjs` fails if the committed sheet or a character GIF differs from the art code.
 
 ### Where the art lives
 

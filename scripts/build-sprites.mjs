@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { encodePng } from './png.mjs';
+import { CHARACTER_GIF_DIR, characterGifs } from './character-gifs.mjs';
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
@@ -10,6 +11,10 @@ try {
   writeFileSync('src/assets/sprites.png', encodePng(sheet.width, sheet.height, sheet.rgba));
   writeFileSync('src/assets/sprites.json', `${JSON.stringify(sheet.atlas, null, 2)}\n`);
   console.log(`Wrote src/assets/sprites.png (${sheet.width}x${sheet.height}, ${Object.keys(sheet.atlas.frames).length} frames)`);
+  const { CHARACTERS } = await server.ssrLoadModule('/src/characters/art.ts');
+  mkdirSync(CHARACTER_GIF_DIR, { recursive: true });
+  for (const { file, data } of characterGifs(sheet, CHARACTERS)) writeFileSync(file, data);
+  console.log(`Wrote ${CHARACTERS.length} character GIFs to ${CHARACTER_GIF_DIR}`);
   const { drawCard } = await server.ssrLoadModule('/src/render/art/card.ts');
   const card = drawCard();
   writeFileSync('public/og.png', encodePng(card.width, card.height, card.rgba));
