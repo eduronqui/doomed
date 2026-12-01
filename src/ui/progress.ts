@@ -1,4 +1,4 @@
-import { DIFFICULTIES, type DifficultyId } from '../sim/defs';
+import { DIFFICULTIES, KEEPSAKES, type DifficultyId } from '../sim/defs';
 import type { Carry } from '../sim/world';
 import { AMMO_ORDER, MAX_AMMO, WEAPON_ORDER } from '../weapons';
 import { readFlag, readText, removeItem, writeFlag, writeText } from './storage';
@@ -62,7 +62,9 @@ function parseCarry(raw: unknown): Carry | null {
     if (amount === null) return null;
     ammo[type] = amount;
   }
-  return { health, armor, ammo, weapons, weapon: raw.weapon as Carry['weapon'] };
+  const kept = Array.isArray(raw.keepsakes) ? raw.keepsakes : [];
+  const keepsakes = [...KEEPSAKES].filter((k) => kept.includes(k));
+  return { health, armor, ammo, weapons, weapon: raw.weapon as Carry['weapon'], ...(keepsakes.length > 0 ? { keepsakes } : {}) };
 }
 
 function parseSave(raw: unknown, levelCount: number): SavedGame | null {

@@ -85,6 +85,16 @@ describe('saved game', () => {
     expect(loadGame(LEVEL_COUNT)).toBeNull();
   });
 
+  it('keeps the keepsakes, such as the dog tag, and drops unknown ones', () => {
+    fakeStorage(stored((raw) => ((raw.carry as Record<string, unknown>).keepsakes = ['dogtag', 'medal'])));
+    expect(loadGame(LEVEL_COUNT)?.carry.keepsakes).toEqual(['dogtag']);
+  });
+
+  it('loads a save from before keepsakes existed', () => {
+    fakeStorage(stored(() => undefined));
+    expect(loadGame(LEVEL_COUNT)?.carry.keepsakes).toBeUndefined();
+  });
+
   it('drops unknown weapon names from the loadout', () => {
     fakeStorage(stored((raw) => ((raw.carry as Record<string, unknown>).weapons = ['knife', 'pistol', 'shotgun', 'bfg'])));
     expect(loadGame(LEVEL_COUNT)?.carry.weapons).toEqual(['knife', 'pistol', 'shotgun']);

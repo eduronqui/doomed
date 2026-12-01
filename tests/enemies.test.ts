@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseLevel } from '../src/sim/level';
+import { MARINE, MONSTERS, monsterName } from '../src/characters';
 import { WARDEN } from '../src/characters/warden';
 import { DIFFICULTIES } from '../src/sim/defs';
 import { IDLE_INPUT, World, type Carry, type Input, type Monster } from '../src/sim/world';
@@ -30,6 +31,83 @@ describe('Gunner', () => {
     hunt(w.monsters[0]);
     const log = run(w, 4);
     expect(log.filter((e) => e === 'tracer').length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('Sergeant', () => {
+  it('fires a short burst for each attack', () => {
+    const w = tough(new World(parseLevel('t', '############\n#P......N..#\n############'), 2));
+    hunt(w.monsters[0]);
+    const log = run(w, 3);
+    expect(log.filter((e) => e === 'tracer').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('circles to your side instead of walking straight at you', () => {
+    const w = tough(new World(parseLevel('t', '#############\n#...........#\n#...........#\n#P.....N....#\n#...........#\n#...........#\n#############'), 2));
+    const sergeant = w.monsters[0];
+    hunt(sergeant);
+    const startY = sergeant.y;
+    let drift = 0;
+    for (let t = 0; t < 2; t += 1 / 60) {
+      w.update(1 / 60, { ...IDLE_INPUT, aimX: sergeant.x, aimY: sergeant.y });
+      drift = Math.max(drift, Math.abs(sergeant.y - startY));
+    }
+    expect(drift).toBeGreaterThan(0.3);
+  });
+});
+
+describe('Dog tag trophy', () => {
+  const killAll = (w: World): string[] => {
+    const events: string[] = [];
+    for (const m of w.monsters) {
+      m.hp = 1;
+      for (let t = 0; t < 2 && m.state !== 'dead'; t += 1 / 60) {
+        w.player.cooldown = 0;
+        w.update(1 / 60, { ...IDLE_INPUT, aimX: m.x, aimY: m.y, fire: true });
+        for (const e of w.drainEvents()) events.push(e.type);
+      }
+    }
+    return events;
+  };
+
+  it('makes only the first Sergeant drop the dog tag, and the tag unlocks the name', () => {
+    const w = tough(new World(parseLevel('t', '###########\n#P...N..N.#\n###########'), 2, DIFFICULTIES[1], undefined, { trophies: [{ kind: 'sergeant', item: 'dogtag' }] }));
+    killAll(w);
+    expect(w.items.filter((i) => i.dropped).map((i) => i.kind).sort()).toEqual(['clip', 'dogtag']);
+    const tag = w.items.find((i) => i.kind === 'dogtag')!;
+    w.player.x = tag.x;
+    w.player.y = tag.y;
+    expect(run(w, 0.1)).toContain('unlock');
+    expect(tag.taken).toBe(true);
+    expect(w.carry().keepsakes).toEqual(['dogtag']);
+  });
+
+  it('skips the dog tag trophy when the player already carries the tag', () => {
+    const carry: Carry = { ...MARINE.start, keepsakes: ['dogtag'] };
+    const w = tough(new World(parseLevel('t', '########\n#P...N.#\n########'), 2, DIFFICULTIES[1], carry, { trophies: [{ kind: 'sergeant', item: 'dogtag' }] }));
+    killAll(w);
+    expect(w.items.map((i) => i.kind)).toEqual(['clip']);
+    expect(w.carry().keepsakes).toEqual(['dogtag']);
+  });
+
+  it('gives each trophy to the next kill of its kind, in order', () => {
+    const trophies = [{ kind: 'sergeant' as const, item: 'dogtag' as const }, { kind: 'sergeant' as const, item: 'medkit' as const }];
+    const w = tough(new World(parseLevel('t', '############\n#P...N..N.N#\n############'), 2, DIFFICULTIES[1], undefined, { trophies }));
+    killAll(w);
+    expect(w.items.filter((i) => i.dropped).map((i) => i.kind)).toEqual(['dogtag', 'medkit', 'clip']);
+    expect(trophies).toHaveLength(2);
+  });
+
+  it('names the Sergeant Sgt Clei only while the player carries the dog tag', () => {
+    expect(monsterName(MONSTERS.sergeant, new Set())).toBe('Sergeant');
+    expect(monsterName(MONSTERS.sergeant, new Set(['dogtag']))).toBe('Sgt Clei');
+    expect(monsterName(MONSTERS.husk, new Set(['dogtag']))).toBe('Husk');
+  });
+
+  it('drops the normal clip without a trophy', () => {
+    const w = tough(new World(parseLevel('t', '########\n#P...N.#\n########'), 2));
+    killAll(w);
+    expect(w.items.map((i) => i.kind)).toEqual(['clip']);
   });
 });
 

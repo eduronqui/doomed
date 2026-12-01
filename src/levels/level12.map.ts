@@ -19,7 +19,7 @@ export const LEVEL12_MAP = String.raw`
 %rrrrrrrrrr%%%%%%%%rrrrrrrrrrrtrrrrrrrrrrr%
 %rrrrrrrrrrDrrrrrrDrrrrrrrrSrrrrrrrrrrrrrr%
 %rrPrrrrrarDrrrrrrDrrrrrrrrrrrrrrrrrrrrrrr%
-%rrrrrrrrrrDrrrrrrDrrrrrrrtrrrrrrrtrrhrrrr%
+%rrrrrrrrrrDrrrrrrDrrrrrrrtrrrrrrrtrrNrrrr%
 %rrrrrrrrrr%%%%%%%%rrrSrrrrrrrrrrrrrrrrrrr%
 %rnnrrreeer%      %rrrrrrrrrrrrrrSrrrrrrrr%
 %trrrrrrrrt%      %rrrrrrrrrrrtrrrrrrrrrrr%

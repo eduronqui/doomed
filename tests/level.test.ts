@@ -6,7 +6,7 @@ import { World } from '../src/sim/world';
 
 const KEY_OF: Record<string, DoorKind> = { redkey: 'red', bluekey: 'blue', yellowkey: 'yellow' };
 const SOLID_DECOS = ['crate'];
-const MONSTER_KINDS_FOR_TEST: Record<string, true> = { husk: true, shotgunner: true, fiend: true, brute: true, shade: true, gunner: true, stalker: true, warden: true, hollow: true, gatekeeper: true };
+const MONSTER_KINDS_FOR_TEST: Record<string, true> = { husk: true, shotgunner: true, fiend: true, brute: true, shade: true, gunner: true, stalker: true, warden: true, hollow: true, gatekeeper: true, sergeant: true };
 
 function gateCells(level: LevelData, from: [number, number]): number[] {
   const start = from[1] * level.width + from[0];
@@ -86,7 +86,7 @@ describe.each(ALL_LEVELS.map((info) => [info.title, info] as const))('%s', (_tit
 
   it('has one player start, monsters, a secret and one exit', () => {
     expect(level.spawns.filter((s) => s.kind === 'player')).toHaveLength(1);
-    const monsters = level.spawns.filter((s) => ['husk', 'shotgunner', 'fiend', 'brute', 'shade', 'gunner', 'stalker', 'warden', 'hollow', 'gatekeeper'].includes(s.kind)).length;
+    const monsters = level.spawns.filter((s) => ['husk', 'shotgunner', 'fiend', 'brute', 'shade', 'gunner', 'stalker', 'warden', 'hollow', 'gatekeeper', 'sergeant'].includes(s.kind)).length;
     if (info.training) expect(monsters).toBeGreaterThan(0);
     else {
       expect(monsters).toBeGreaterThan(15);
@@ -125,7 +125,7 @@ describe.each(ALL_LEVELS.map((info) => [info.title, info] as const))('%s', (_tit
         }
       }
     }
-    const kinds = ['husk', 'shotgunner', 'fiend', 'brute', 'shade', 'gunner', 'stalker', 'warden', 'hollow', 'gatekeeper'];
+    const kinds = ['husk', 'shotgunner', 'fiend', 'brute', 'shade', 'gunner', 'stalker', 'warden', 'hollow', 'gatekeeper', 'sergeant'];
     const near = level.spawns.filter((s) => kinds.includes(s.kind) && area.has(cellOf(s)));
     expect(near.map((s) => `${s.kind} at ${s.x},${s.y}`)).toEqual([]);
   });

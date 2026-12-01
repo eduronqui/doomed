@@ -2,7 +2,7 @@ import type { Track } from '../render/tracks';
 import type { MonsterKind } from '../characters';
 import type { Ambush } from '../sim/defs';
 import type { LevelData } from '../sim/level';
-import type { Carry } from '../sim/world';
+import type { Carry, Trophy } from '../sim/world';
 
 export interface LevelInfo {
   id: number;
@@ -19,6 +19,7 @@ export interface LevelInfo {
   alertOnEntry?: MonsterKind[];
   ambush?: Ambush;
   watchDoors?: boolean;
+  trophies?: Trophy[];
 }
 
 export interface Tip {

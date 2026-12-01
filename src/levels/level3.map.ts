@@ -29,7 +29,7 @@ export const LEVEL3_MAP = String.raw`
 %rrrrrrrrrrrrrrrrr%rrr======rrrrrrrrrrrrrrrrrr%rrrrrrrrrrrrrrrr%
 %rsrrrrrrrrrrrrhrr%rrr======rrrrrrrrrrrrrrrrrrDrrrrrrrrrrrrrrrs%
 %rrrrrrrrrrrrrrrrrYrrrrrrrrrrrrrrrrrzrrrHrrrrrDrrrrrrmrrrrrrrrr%
-%rrr=========rrrrrYrrrrrrrrrrrhrrrrrrrrrrrrfrrDrrrrrrrrrfrrrrrr%
+%rrr=========rrrrrYrrrrrrrrrrrNrrrrrrrrrrrrfrrDrrrrrrrrrfrrrrrr%
 %rrr=========rrrrrYrrrrrrrrroorrrrrrrrrrrrrrrr%rrrrrrrrrrrrrxrr%
 %rrr=========rrrrr%rrbrrrrrrrrrrrrrrr=======rr%rrrrrrrrrrrrrrrr%
 %rrr=========rrrrr%rrrrrrrrrrrrrmrrrr=======rr%rrrrrrrrrrrrrrrc%

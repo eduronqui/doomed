@@ -23,6 +23,7 @@ export interface Outfit {
   blood: boolean;
   claws: boolean;
   pad: number;
+  face?: (p: Pix, dir: Dir) => void;
 }
 
 export const OUTLINE = 0x140d0a;
@@ -158,9 +159,11 @@ export function humanoid(o: Outfit, dir: Dir, frame: Frame, key: string): Pix {
     torso(p, o, dir, frame, key);
     weapon(p, o, dir, frame);
     head(p, o, dir);
+    o.face?.(p, dir);
   } else {
     torso(p, o, dir, frame, key);
     head(p, o, dir);
+    o.face?.(p, dir);
     weapon(p, o, dir, frame);
   }
   if (frame === 3 && o.weapon === 'none' && o.claws) {

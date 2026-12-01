@@ -11,6 +11,7 @@ import { WARDEN_ART } from './warden.art';
 import { HUSK_ART } from './husk.art';
 import type { Frame } from './humanoid.art';
 import { MARINE_ART } from './marine.art';
+import { SERGEANT_ART } from './sergeant.art';
 import { SHADE_ART } from './shade.art';
 import { SHOTGUNNER_ART } from './shotgunner.art';
 import type { MonsterKind } from './types';
@@ -36,6 +37,7 @@ export const CHARACTER_ART: Record<CharacterKind, CharacterArt> = {
   warden: WARDEN_ART,
   hollow: HOLLOW_ART,
   gatekeeper: GATEKEEPER_ART,
+  sergeant: SERGEANT_ART,
 };
 
 export const CHARACTERS = Object.keys(CHARACTER_ART) as CharacterKind[];

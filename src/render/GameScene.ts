@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MARINE } from '../characters';
+import { MARINE, monsterName } from '../characters';
 import type { CharacterKind } from '../characters/art';
 import { LEVELS, TRAINING_INDEX, levelInfo } from '../levels';
 import { DEATH_MUSIC } from '../levels/death.music';
@@ -179,6 +179,7 @@ export class GameScene extends Phaser.Scene {
       watchDoors: info.watchDoors,
       playerHitScale: this.deps.touch.isEnabled ? TOUCH_ASSIST_SCALE : 1,
       pickupScale: this.deps.touch.isEnabled ? TOUCH_ASSIST_SCALE : 1,
+      trophies: info.trophies,
     });
     this.monsterViews.clear();
     this.itemViews.clear();
@@ -474,7 +475,7 @@ export class GameScene extends Phaser.Scene {
       this.barrelViews.set(b.id, this.add.image(b.x * TILE, (b.y + 0.32) * TILE - lift, ATLAS, key.barrel(0)).setOrigin(0.5, 1).setDepth(this.raisedDepth(b.x, b.y, (b.y + 0.32) * TILE)));
     }
     for (const it of w.items) this.addItem(it.id, it.kind, it.x, it.y);
-    for (const m of w.monsters) this.monsterViews.set(m.id, this.makeActor(m.kind, m.def.name, m.x, m.y));
+    for (const m of w.monsters) this.monsterViews.set(m.id, this.makeActor(m.kind, monsterName(m.def, w.player.keepsakes), m.x, m.y));
     this.playerView = this.makeActor('marine', MARINE.name, w.player.x, w.player.y);
   }
 
@@ -515,7 +516,7 @@ export class GameScene extends Phaser.Scene {
   private monsterView(m: Monster): ActorView {
     let v = this.monsterViews.get(m.id);
     if (!v) {
-      v = this.makeActor(m.kind, m.def.name, m.x, m.y);
+      v = this.makeActor(m.kind, monsterName(m.def, this.world.player.keepsakes), m.x, m.y);
       this.monsterViews.set(m.id, v);
     }
     return v;
@@ -784,6 +785,11 @@ export class GameScene extends Phaser.Scene {
       case 'effect':
         if (!this.world.isRevealedAt(e.x, e.y)) break;
         this.spawnFx(e.effect, e.x, e.y);
+        break;
+      case 'unlock':
+        for (const m of this.world.monsters) {
+          if (m.def.alias?.keepsake === e.item) this.monsterViews.get(m.id)?.name.setText(m.def.alias.name);
+        }
         break;
     }
   }

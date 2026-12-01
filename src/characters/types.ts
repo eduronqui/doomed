@@ -2,7 +2,7 @@ import type { ItemKind, SoundId } from '../sim/defs';
 import type { ProjectileLook, WeaponId } from '../weapons';
 import type { Carry } from '../sim/world';
 
-export type MonsterKind = 'husk' | 'shotgunner' | 'fiend' | 'brute' | 'shade' | 'gunner' | 'stalker' | 'warden' | 'hollow' | 'gatekeeper';
+export type MonsterKind = 'husk' | 'shotgunner' | 'fiend' | 'brute' | 'shade' | 'gunner' | 'stalker' | 'warden' | 'hollow' | 'gatekeeper' | 'sergeant';
 
 export type AttackStyle = 'hitscan' | 'fireball' | 'melee';
 
@@ -15,6 +15,11 @@ export interface ShotSpec {
   spread: number;
   homing: number;
   range: number;
+}
+
+export interface Alias {
+  name: string;
+  keepsake: ItemKind;
 }
 
 export interface Leap {
@@ -58,6 +63,7 @@ export interface MonsterDef {
   frontArmor?: number;
   floats?: boolean;
   boss?: boolean;
+  alias?: Alias;
 }
 
 export interface MarineDef {

@@ -249,16 +249,16 @@ For the first 2 seconds after any hunting enemy loses sight of you, it keeps fol
 
 ### Later enemies
 
-| | Gunner | Stalker | Warden | Hollow | Gatekeeper (boss) |
-| --- | --- | --- | --- | --- | --- |
-| Health | 70 | 80 | 220 | 90 | 2500 |
-| Speed (tiles/s) | 1.9 | 4.2 | 1.7 | 2.2 (floats) | 2 (floats) |
-| Attack | Rotary gun bursts of 6 shots | Claw, and a leap from up to 3.5 tiles | Claw, or a fireball | Slow homing wisp | Volleys of homing energy bolts |
-| Damage | 3 to 8 per shot | 8 to 22 | Claw 10 to 30, fireball 8 to 16 | 8 to 14 | 10 to 18 per bolt |
-| Attack range | 16 tiles | Contact | Fireball 10 tiles | 14 tiles | 22 tiles |
-| Special | Pins you down with long bursts | Circles you, then leaps in | Front shield blocks 80% of the damage | Ignores ledges, slime and lava | Teleports, three phases, cannot be backstabbed |
-| Drops | Clip (5 bullets) | nothing | Energy cell pack | nothing | nothing |
-| First appears in | Level 5 | Level 7 | Level 9 | Level 10 | Level 12 |
+| | Gunner | Stalker | Warden | Hollow | Gatekeeper (boss) | Sergeant |
+| --- | --- | --- | --- | --- | --- | --- |
+| Health | 70 | 80 | 220 | 90 | 2500 | 60 |
+| Speed (tiles/s) | 1.9 | 4.2 | 1.7 | 2.2 (floats) | 2 (floats) | 2.6 |
+| Attack | Rotary gun bursts of 6 shots | Claw, and a leap from up to 3.5 tiles | Claw, or a fireball | Slow homing wisp | Volleys of homing energy bolts | Pistol bursts of 3 shots |
+| Damage | 3 to 8 per shot | 8 to 22 | Claw 10 to 30, fireball 8 to 16 | 8 to 14 | 10 to 18 per bolt | 4 to 10 per shot |
+| Attack range | 16 tiles | Contact | Fireball 10 tiles | 14 tiles | 22 tiles | 14 tiles |
+| Special | Pins you down with long bursts | Circles you, then leaps in | Front shield blocks 80% of the damage | Ignores ledges, slime and lava | Teleports, three phases, cannot be backstabbed | Circles you while it shoots |
+| Drops | Clip (5 bullets) | nothing | Energy cell pack | nothing | nothing | Clip (5 bullets) |
+| First appears in | Level 5 | Level 7 | Level 9 | Level 10 | Level 12 | Level 3 |
 
 The time between attacks varies at random from 70% to 130% of the value in the table.
 
@@ -379,6 +379,16 @@ A hooded, floating shape with glowing eyes.
 
 - **Trait: it floats.** It ignores ledges, slime and lava, and it flies straight over pits and hazards to reach you.
 - Its wisps are slow, but they turn toward you while they fly. Break line of sight or shoot the Hollow first.
+
+### Sergeant
+
+A grinning soldier in a camo helmet and aviator sunglasses, with a beard and a pistol.
+
+- Each attack is a burst of 3 pistol shots, 0.15 seconds apart.
+- **Trait: it flanks.** Like the Stalker, it circles to your side within 9 tiles and switches sides every 1 to 2.5 seconds, but it shoots while it moves.
+- **Trait: it tracks you.** After it loses sight of you, it follows you for 6 seconds, then goes home.
+- It is fragile. Close the distance or catch it between two side switches.
+- **Easter egg: the dog tag.** In level 3, the first Sergeant you kill drops a dog tag instead of a clip. When you pick it up, the Server Log shows "It reads: SGT CLEI." From then on, every Sergeant shows the name "Sgt Clei". You carry the tag like a weapon: it goes with you to the next levels and into the saved game. Continue keeps it. A New game, or a restart of level 3 after you die, starts without it, and the first Sergeant drops it again.
 
 ### Gatekeeper (boss)
 
@@ -590,7 +600,7 @@ When you use the exit switch, the victory screen counts up each stat one by one:
 
 | Totals | |
 | --- | --- |
-| Enemies | 36: 7 Husks, 4 Shotgun Husks, 11 Fiends, 8 Brutes, 6 Shades |
+| Enemies | 36: 6 Husks, 4 Shotgun Husks, 11 Fiends, 8 Brutes, 6 Shades, 1 Sergeant |
 | Map items | 23 |
 | Barrels | 4 |
 | Secrets | 1 |
@@ -601,7 +611,7 @@ When you use the exit switch, the victory screen counts up each stat one by one:
 | Area | Enemies | Items and objects |
 | --- | --- | --- |
 | Start cave (south) | none | Clip, box of shells |
-| Hub cavern (center, lava pools) | 4 Husks (one right inside the door from the start), 1 Shotgun Husk, 3 Fiends, 2 Brutes | Medikit, box of shells, 2 barrels |
+| Hub cavern (center, lava pools) | 3 Husks (one right inside the door from the start), 1 Shotgun Husk, 3 Fiends, 2 Brutes, 1 Sergeant (next to the barrels) | Medikit, box of shells, 2 barrels |
 | East wing (lava channels with one gap each) | 2 Shotgun Husks, 2 Fiends, 3 Shades | **Yellow keycard** (north-east corner), medikit, stimpack, box of shells, clip, crates, a **lever** on the north wall |
 | Secret chamber (south of the east wing) | none | **Vital sphere**, combat vest, box of shells |
 | West wing (behind the yellow door) | 2 Husks, 2 Fiends, 3 Brutes, 1 Shade | **Red keycard** inside a lava moat (north-west), medikit, stimpack, box of shells, clip, 2 barrels |
@@ -625,7 +635,7 @@ When you use the exit switch, the victory screen counts up each stat one by one:
 | --- | --- |
 | Chapter | 2 |
 | Rooms | 10 and a secret |
-| Enemies | 31: 14 Husks, 6 Shotgun Husks, 7 Fiends, 2 Brutes, 2 Shades |
+| Enemies | 31: 13 Husks, 6 Shotgun Husks, 7 Fiends, 2 Brutes, 2 Shades, 1 Sergeant |
 | Map items | 21 |
 | Barrels | 5 |
 | Secrets | 1 |
@@ -651,7 +661,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 2 |
 | Rooms | 7 and a secret |
-| Enemies | 30: 12 Husks, 5 Shotgun Husks, 5 Fiends, 1 Brute, 1 Shade, 6 Gunners |
+| Enemies | 30: 11 Husks, 5 Shotgun Husks, 5 Fiends, 1 Brute, 1 Shade, 6 Gunners, 1 Sergeant |
 | Map items | 20 |
 | Barrels | 1 |
 | Secrets | 1 |
@@ -676,7 +686,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 2 |
 | Rooms | 8 and a secret |
-| Enemies | 32: 13 Husks, 3 Shotgun Husks, 8 Fiends, 3 Brutes, 2 Shades, 3 Gunners |
+| Enemies | 32: 11 Husks, 3 Shotgun Husks, 8 Fiends, 3 Brutes, 2 Shades, 3 Gunners, 2 Sergeants |
 | Map items | 21 |
 | Barrels | 1 |
 | Secrets | 1 |
@@ -701,7 +711,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 3 |
 | Rooms | 8 and a secret |
-| Enemies | 35: 8 Husks, 5 Shotgun Husks, 6 Fiends, 2 Brutes, 2 Shades, 12 Stalkers |
+| Enemies | 35: 7 Husks, 5 Shotgun Husks, 6 Fiends, 2 Brutes, 2 Shades, 12 Stalkers, 1 Sergeant |
 | Map items | 21 |
 | Barrels | 0 |
 | Secrets | 1 |
@@ -726,7 +736,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 3 |
 | Rooms | 9 and a secret |
-| Enemies | 37: 17 Husks, 3 Shotgun Husks, 4 Fiends, 2 Brutes, 2 Shades, 5 Gunners, 4 Stalkers |
+| Enemies | 37: 15 Husks, 3 Shotgun Husks, 4 Fiends, 2 Brutes, 2 Shades, 5 Gunners, 4 Stalkers, 2 Sergeants |
 | Map items | 23 |
 | Barrels | 0 |
 | Secrets | 1 |
@@ -751,7 +761,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 3 |
 | Rooms | 8 and a secret |
-| Enemies | 36: 9 Husks, 4 Shotgun Husks, 4 Fiends, 1 Brute, 5 Gunners, 6 Stalkers, 7 Wardens |
+| Enemies | 36: 7 Husks, 4 Shotgun Husks, 4 Fiends, 1 Brute, 5 Gunners, 6 Stalkers, 7 Wardens, 2 Sergeants |
 | Map items | 20 |
 | Barrels | 0 |
 | Secrets | 1 |
@@ -776,7 +786,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 4 |
 | Rooms | 8 and a secret |
-| Enemies | 39: 5 Husks, 3 Shotgun Husks, 3 Fiends, 2 Brutes, 1 Shade, 6 Gunners, 7 Stalkers, 4 Wardens, 8 Hollows |
+| Enemies | 39: 4 Husks, 3 Shotgun Husks, 3 Fiends, 2 Brutes, 1 Shade, 6 Gunners, 7 Stalkers, 4 Wardens, 8 Hollows, 1 Sergeant |
 | Map items | 20 |
 | Barrels | 0 |
 | Secrets | 1 |
@@ -801,7 +811,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 4 |
 | Rooms | 10 and a secret |
-| Enemies | 46: 6 Husks, 5 Shotgun Husks, 3 Fiends, 2 Brutes, 3 Shades, 7 Gunners, 9 Stalkers, 6 Wardens, 5 Hollows |
+| Enemies | 46: 4 Husks, 5 Shotgun Husks, 3 Fiends, 2 Brutes, 3 Shades, 7 Gunners, 9 Stalkers, 6 Wardens, 5 Hollows, 2 Sergeants |
 | Map items | 26 |
 | Barrels | 0 |
 | Secrets | 1 |
@@ -826,7 +836,7 @@ Enemies start facing the doors of their rooms.
 | --- | --- |
 | Chapter | 4 |
 | Rooms | 4 and a secret |
-| Enemies | 17: 3 Husks, 1 Shotgun Husk, 1 Fiend, 1 Shade, 2 Gunners, 3 Stalkers, 3 Wardens, 2 Hollows, 1 Gatekeeper |
+| Enemies | 17: 2 Husks, 1 Shotgun Husk, 1 Fiend, 1 Shade, 2 Gunners, 3 Stalkers, 3 Wardens, 2 Hollows, 1 Sergeant, 1 Gatekeeper |
 | Map items | 14 |
 | Barrels | 0 |
 | Secrets | 1 |

@@ -27,7 +27,7 @@ export const LEVEL7_MAP = String.raw`
                     %rrSrrrrrrrrr%%         %rrrrrrrrr%
                     %rrrrryrrrrrr%%  %%E%%  %%rrrrrrrr%
                     %rrrrrrrr%%%%%%  %rrr%  %%rrrrrbrr%
-                    %rrrrrrrrTrrrr%  %rrm%  %rhrrrrrrr%
+                    %rrrrrrrrTrrrr%  %rrm%  %rNrrrrrrr%
                     %rrrrrrrrTrrrr%  %rrr%  %%rrrrrrm%%
                     %%hrrHrrrTrrrr%%%%%D%%%%%%%%YYY%%%%
                     %%%rrrrrrTrrrr%%%rrrSrrrrrrrrrrrr%%

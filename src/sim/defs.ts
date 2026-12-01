@@ -17,7 +17,8 @@ export type ItemKind =
   | 'rift'
   | 'redkey'
   | 'bluekey'
-  | 'yellowkey';
+  | 'yellowkey'
+  | 'dogtag';
 export type DecoKind = 'lamp' | 'crate' | 'brazier' | 'gore' | 'body';
 
 export type SoundId =
@@ -52,6 +53,8 @@ export type SoundId =
   | 'empty';
 
 
+export const KEEPSAKES: ReadonlySet<ItemKind> = new Set<ItemKind>(['dogtag']);
+
 export const KEY_ITEMS: Record<KeyColor, ItemKind> = { red: 'redkey', blue: 'bluekey', yellow: 'yellowkey' };
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
@@ -73,6 +76,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   redkey: 'a red keycard',
   bluekey: 'a blue keycard',
   yellowkey: 'a yellow keycard',
+  dogtag: 'a dog tag',
 };
 
 export const SOLID_DECOS: ReadonlySet<DecoKind> = new Set<DecoKind>(['crate']);

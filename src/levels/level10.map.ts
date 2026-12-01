@@ -2,7 +2,7 @@ export const LEVEL10_MAP = String.raw`
   %%%%%%%%%           %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%K%%%%%
   %trrrr+%%           %trrrrrrr%%rrrrrrr%%rrrrrr%t,,,,,,,%%
   %rrrrrrr%%%%%%%%%%%%%rSrrrrrerrrrMrrrrrrrrrrrrr,,,,,,,M,%
-  %rrPrrrrDrrrrrrrrrSrrrrrrrrrrrrrrrrrrrrrrrrrhrr,,,,,,,,,%
+  %rrPrrrrDrrrrrrrrrSrrrrrrrrrrrrrrrrrrrrrrrrrNrr,,,,,,,,,%
   %rrrrrrrDrrrrrhrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr,,,,,,,,,%
   %rrrrcrrDrrrrrrrrrrrrrrrrrrr~~~~~~~~~~~~rrrrrr%,,,,,,,,%%
   %%rrrrrt%%%%%%%%%%%%%rrrrr~~~~~~~~~~~~~~~~rrrr%,h,,,,,,%%

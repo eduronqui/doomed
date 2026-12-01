@@ -44,6 +44,12 @@ export interface WorldOptions {
   watchDoors?: boolean;
   playerHitScale?: number;
   pickupScale?: number;
+  trophies?: Trophy[];
+}
+
+export interface Trophy {
+  kind: MonsterKind;
+  item: ItemKind;
 }
 
 export interface Carry {
@@ -52,6 +58,7 @@ export interface Carry {
   ammo: Record<AmmoType, number>;
   weapons: WeaponId[];
   weapon: WeaponId;
+  keepsakes?: ItemKind[];
 }
 
 const KEY_COLOR_OF_ITEM: Record<'redkey' | 'bluekey' | 'yellowkey', KeyColor> = { redkey: 'red', bluekey: 'blue', yellowkey: 'yellow' };
@@ -72,6 +79,7 @@ export interface Player {
   weapons: Set<WeaponId>;
   weapon: WeaponId;
   keys: Set<KeyColor>;
+  keepsakes: Set<ItemKind>;
   cooldown: number;
   flash: number;
   attackTime: number;
@@ -193,7 +201,8 @@ export type GameEvent =
   | { type: 'heal'; x: number; y: number; amount: number }
   | { type: 'tracer'; x1: number; y1: number; x2: number; y2: number; hostile: boolean }
   | { type: 'beam'; x1: number; y1: number; x2: number; y2: number }
-  | { type: 'effect'; effect: EffectKind; x: number; y: number };
+  | { type: 'effect'; effect: EffectKind; x: number; y: number }
+  | { type: 'unlock'; item: ItemKind };
 
 export type GameStatus = 'playing' | 'dead' | 'won';
 
@@ -304,6 +313,7 @@ export class World {
   private readonly alertOnEntry: ReadonlySet<MonsterKind>;
   private readonly playerHitScale: number;
   private readonly pickupScale: number;
+  private readonly trophies: Trophy[];
   private doorRooms: { group: Door[]; rooms: number[] }[] = [];
   private stepTimer = 0;
   private ambush: { key: KeyColor; door: Door; monsters: Monster[]; sprung: boolean; closet: HiddenCloset } | null = null;
@@ -349,6 +359,7 @@ export class World {
       weapons: new Set<WeaponId>((carry ?? MARINE.start).weapons),
       weapon: (carry ?? MARINE.start).weapon,
       keys: new Set(),
+      keepsakes: new Set((carry ?? MARINE.start).keepsakes ?? []),
       cooldown: 0,
       flash: 0,
       attackTime: 0,
@@ -360,6 +371,8 @@ export class World {
       stillTime: 0,
       resting: false,
     };
+
+    this.trophies = (options.trophies ?? []).filter((t) => !this.player.keepsakes.has(t.item));
 
     for (const s of level.spawns) {
       if (s.kind === 'player') continue;
@@ -406,7 +419,7 @@ export class World {
 
   carry(): Carry {
     const p = this.player;
-    return { health: p.health, armor: p.armor, ammo: { ...p.ammo }, weapons: [...p.weapons], weapon: p.weapon };
+    return { health: p.health, armor: p.armor, ammo: { ...p.ammo }, weapons: [...p.weapons], weapon: p.weapon, keepsakes: [...p.keepsakes] };
   }
 
   drainEvents(): GameEvent[] {
@@ -1007,10 +1020,18 @@ export class World {
         this.springAmbush(KEY_COLOR_OF_ITEM[item.kind]);
         sound = 'powerup';
         break;
+      case 'dogtag':
+        sound = 'secret';
+        p.keepsakes.add(item.kind);
+        break;
     }
     item.taken = true;
     if (!item.dropped && !item.emergency) this.stats.items++;
     this.message(`You picked up ${ITEM_NAMES[item.kind]}.`, 'pickup');
+    if (item.kind === 'dogtag') {
+      this.message('It reads: SGT CLEI.', 'secret');
+      this.events.push({ type: 'unlock', item: item.kind });
+    }
     this.sound(sound, item.x, item.y);
   }
 
@@ -1660,7 +1681,10 @@ export class World {
     m.path = [];
     if (!m.summoned) this.stats.kills++;
     this.sound(silent ? 'backstab' : 'monsterDeath', m.x, m.y);
-    if (m.def.drop) this.items.push({ id: this.nextId++, kind: m.def.drop, x: m.x, y: m.y, taken: false, dropped: true });
+    let drop = m.def.drop;
+    const trophy = m.summoned ? -1 : this.trophies.findIndex((t) => t.kind === m.kind);
+    if (trophy >= 0) drop = this.trophies.splice(trophy, 1)[0].item;
+    if (drop) this.items.push({ id: this.nextId++, kind: drop, x: m.x, y: m.y, taken: false, dropped: true });
     if (m.def.boss && !this.monsters.some((o) => o.def.boss && o.state !== 'dead')) this.breakSeals();
   }
 

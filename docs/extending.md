@@ -132,6 +132,7 @@ A level is three files plus one line in the level list.
 | `startCarry` | Optional. The marine's loadout at the start. Only the training uses it. Other levels get the loadout from the previous level. |
 | `alertOnEntry` | Optional. Monster kinds that wake up as soon as the player steps into their room |
 | `ambush` | Optional. `{ key, groups }`: taking the keycard of color `key` opens the level's one trap door (`T`). `groups` maps each difficulty to a string of monster map chars, for example `{ recruit: 'hhff', veteran: 'hhffHb', doomed: 'hhffHbg' }`. The game places them on the floor of the empty closet behind the door, nearest to the door first. The game also puts two medikits on the back row of the closet, the row farthest from the door, symmetric around its middle. The back row must have at least two free cells. The closet must be a room with no map spawns, big enough for the largest group, and the `T` door must cover one whole side of it, so that every enemy inside can see out when it opens. The game throws an error otherwise. While the door is shut, the closet is hidden on the screen and the minimap. If every wall around the closet also touches another room, the closet is drawn as solid wall, so it can stand inside a room as a pillar or housing. Otherwise it stays unknown area until the door opens. |
+| `trophies` | Optional. A list of `{ kind, item }`. When a monster dies, the game takes the first unused entry for its kind: the monster drops `item` instead of its normal drop, and the entry is used up. Two entries with the same kind go to the first and the second kill of that kind. Summoned monsters never take an entry. Level 3 uses it for the Sergeant's dog tag. An entry whose item is a keepsake (`KEEPSAKES` in `src/sim/defs.ts`) that the player already carries is left out. Keepsakes travel in the `Carry` and the saved game, so a New game resets them |
 | `tips` | Optional, training only. The instruction boxes (see [Training tips](#16-training-tips)) |
 | `training` | Optional. Marks the training level |
 
@@ -187,6 +188,7 @@ A map is an ASCII grid. One character is one tile (32 px). Rows may have differe
 | `w` | Warden | | |
 | `V` | Hollow | | |
 | `Z` | Gatekeeper (boss) | | |
+| `N` | Sergeant | | |
 
 ### Rules
 
@@ -289,6 +291,7 @@ The simulation, sight cones, names, health bars and corpses work for the new kin
 | `leap` | Optional. `{ range, speed, time }`: it leaps at the player from up to `range` tiles |
 | `frontArmor` | Optional. Part of the damage (0 to 1) that its front shield blocks. The shield turns at `turnSpeed` (like the Warden) |
 | `floats` | Optional. If true, it ignores ledges and hazards and hovers above the floor (like the Hollow) |
+| `alias` | Optional. `{ name, keepsake }`: the name shown instead of `name` while the player carries the keepsake item (like the Sergeant, who shows "Sgt Clei" with the dog tag) |
 | `boss` | Optional. If true, it has the three Gatekeeper phases (wider volleys, summons, bolt ring), teleports around its room and cannot be backstabbed |
 
 ## 6. The marine

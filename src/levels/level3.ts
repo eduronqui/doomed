@@ -11,6 +11,7 @@ export const LEVEL3: LevelInfo = {
   darkness: 0.8,
   par: 360,
   music: LEVEL3_MUSIC,
+  trophies: [{ kind: 'sergeant', item: 'dogtag' }],
   ambush: { key: 'red', groups: { recruit: 'hhfffg', veteran: 'hhfffgHHb', doomed: 'hhfffgHHbgb' } },
   load: () => parseLevel('Ember Gate', LEVEL3_MAP, undefined, [{ at: [55, 14], gates: [[45, 7]] }]),
 };

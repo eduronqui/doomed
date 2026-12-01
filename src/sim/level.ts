@@ -88,6 +88,7 @@ const SPAWNS: Record<string, SpawnKind> = {
   w: 'warden',
   V: 'hollow',
   Z: 'gatekeeper',
+  N: 'sergeant',
 };
 
 const DOOR_CHARS: Record<string, DoorKind> = { D: 'normal', R: 'red', B: 'blue', Y: 'yellow', X: 'secret', T: 'trap', J: 'gate', U: 'seal' };
@@ -253,7 +254,7 @@ function applyHeights(name: string, tiles: Tile[], width: number, height: number
 }
 
 export const EXIT_GUARD_RADIUS = 5;
-const MONSTER_KINDS: ReadonlySet<SpawnKind> = new Set<SpawnKind>(['husk', 'shotgunner', 'fiend', 'brute', 'shade', 'gunner', 'stalker', 'warden', 'hollow', 'gatekeeper']);
+const MONSTER_KINDS: ReadonlySet<SpawnKind> = new Set<SpawnKind>(['husk', 'shotgunner', 'fiend', 'brute', 'shade', 'gunner', 'stalker', 'warden', 'hollow', 'gatekeeper', 'sergeant']);
 
 function copyFloorFromNeighbours(tiles: Tile[], width: number, pending: number[]): void {
   const waiting = new Set(pending);

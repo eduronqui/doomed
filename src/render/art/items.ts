@@ -78,6 +78,12 @@ export function itemTexture(kind: ItemKind): Pix {
       box(p, 11, 15, 11, 7, KEY_CARD[kind]);
       p.rect(13, 17, 3, 3, 0xe8c040).rect(17, 17, 3, 1, 0xffffff);
       break;
+    case 'dogtag':
+      for (let x = 8; x < 16; x += 2) p.set(x, 11 + (x - 8) / 2, 0x9aa0a8);
+      box(p, 11, 17, 9, 6, 0x9a9fa8);
+      box(p, 14, 14, 9, 6, 0xc8ccd4);
+      p.set(15, 16, 0x3a3e46).rect(17, 16, 4, 1, 0x7a808a).rect(17, 18, 3, 1, 0x7a808a);
+      break;
   }
   return p.outline(OUTLINE);
 }
