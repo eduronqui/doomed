@@ -1,0 +1,21 @@
+scripts/build-sprites.mjs
+  s_2a8c7c78ee9362::t_521926b69bbfb2 5,19-22
+scripts/character-gifs.mjs
+  s_2a8c7c78ee9362::t_e81680da85c6f0 1,32-33,44-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ceda36a6d93aefbd61991df2ec199774e18b9cd9",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
