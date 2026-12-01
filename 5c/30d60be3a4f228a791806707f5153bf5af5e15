@@ -1,0 +1,79 @@
+README.md
+  s_0e219f931eedff::t_f3dc5721b170dd 86,190
+docs/extending.md
+  s_0e219f931eedff::t_f438cadf496c4b 135,191,294
+docs/gameplay.md
+  s_0e219f931eedff::t_5639e698ea4d8f 252-261,383-392,603,614,638,664,689,714,739,764,789,814,839
+src/assets/sprites.json
+  s_0e219f931eedff::t_3502d5abdc26f2 4483,4503,4523,4543,4563,4583,4603,4623,4643,4663,4683,4703,4723,4743,4763,4783,4803,4823,4843,4863,4883,4903,4923,4943,4963,4983,5003,5023,5043,5063,5083,5103,5123,5143,5163,5183,5203,5223,5243,5263,5283,5303,5323,5343,5363,5383,5403,5423,5443,5463,5483,5503,5523,5543,5563,5583,5603,5623,5643,5663,5683,5703,5723,5743,5763-6082,6145,6165,6205,6225-6226,6245-6246,6265-6286,6305-6306,6325-6326,6345-6346,6365-6366,6385-6386,6485-6486,7145-7146,7165-7166,7185-7186,7205-7206,7225-7226,7245-7246,7265-7266,7285,7305,7325,7345,7365,7385,7405,7425,7445,7465,7485,7505-7506,7525-7526,7545-7546,7565-7566,7585-7586,7605-7606,7625-7626,7645-7646,7665-7666,7765-7766,7785-7786,7805-7806,7825-7826,7845-7846,7865-7866,7885-7886,7905-7906,7925-7926,7945-7946,7965-7966,7985-7986,8005-8006,8125,8145,8165,8185,8205,8225-8226,8245-8246,8265-8266,8285-8286,8305-8306,8325-8326,8345-8346,8365-8366,8385-8386,8405-8426,8445-8446,8465-8466,8485-8486,8505-8506,8525-8526,8545-8546,8565-8566,8585,8605,8625,8645,8665,8685,8705-8706,8725-8726,8745,8765,8785,8805,8825,8845,8865,8885,8905,8925,8945,8965,8985,9005,9025,9045,9065,9085,9105,9125,9145-9146,9165-9166,9185-9186,9205-9206,9225-9226,9710
+src/characters/art.ts
+  s_0e219f931eedff::t_68b165b613e2f2 14,40
+src/characters/humanoid.art.ts
+  s_0e219f931eedff::t_3c3efa64ce65be 26,162,166
+src/characters/index.ts
+  s_0e219f931eedff::t_de4287645b3005 10,12,16,29,31-34
+src/characters/sergeant.art.ts
+  s_0e219f931eedff::t_ea693abfcdd6b4 1-90
+src/characters/sergeant.ts
+  s_0e219f931eedff::t_73c5eb80ae4fb2 1-34
+src/characters/types.ts
+  s_0e219f931eedff::t_09fa2bae600eaf 5,20-24,66
+src/levels/level10.map.ts
+  s_0e219f931eedff::t_ac6cb575dd9537 5
+src/levels/level11.map.ts
+  s_0e219f931eedff::t_e708fe3cd5e324 30
+src/levels/level12.map.ts
+  s_0e219f931eedff::t_df229da6038071 22
+src/levels/level3.map.ts
+  s_0e219f931eedff::t_def83f79d24a66 32
+src/levels/level3.ts
+  s_0e219f931eedff::t_962c018be5862d 14
+src/levels/level4.map.ts
+  s_0e219f931eedff::t_385607c32e51b0 34
+src/levels/level5.map.ts
+  s_0e219f931eedff::t_7122148ccd5683 23
+src/levels/level6.map.ts
+  s_0e219f931eedff::t_3a929f4bd086a5 24,27
+src/levels/level7.map.ts
+  s_0e219f931eedff::t_ff640af5d1084d 30
+src/levels/level8.map.ts
+  s_0e219f931eedff::t_67b4dad6a4b8f9 10,20
+src/levels/level9.map.ts
+  s_0e219f931eedff::t_01fa24ebe098fb 12,16
+src/levels/types.ts
+  s_0e219f931eedff::t_862d52caf0dfc4 5,22
+src/render/GameScene.ts
+  s_0e219f931eedff::t_b17e52c92fc750 2,182,478,519,789-793
+src/render/art/items.ts
+  s_0e219f931eedff::t_62720b815f6b7f 81-86
+src/sim/defs.ts
+  s_0e219f931eedff::t_9a7d030cc2da5c 20-21,56-57,79
+src/sim/level.ts
+  s_0e219f931eedff::t_109072065862e9 91,257
+src/sim/world.ts
+  s_0e219f931eedff::t_3b4df40ef0a0b9 47-52,61,82,204-205,316,362,375-376,422,1023-1026,1031-1034,1684-1687
+src/ui/progress.ts
+  s_0e219f931eedff::t_467c99f8d28fe2 1,65-67
+tests/enemies.test.ts
+  s_0e219f931eedff::t_804f8f3b342a8c 3,37-113
+tests/level.test.ts
+  s_0e219f931eedff::t_d8adb82b98a22d 9,89,128
+tests/progress.test.ts
+  s_0e219f931eedff::t_f15bfe2f739c55 88-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5c30d60be3a4f228a791806707f5153bf5af5e15",
+  "prompts": {},
+  "sessions": {
+    "s_0e219f931eedff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae17e92f-9430-44e6-b59d-e60d45d5f1b5",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
