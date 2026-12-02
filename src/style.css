@@ -785,13 +785,18 @@ html.touch #panel:not(.collapsed) {
   width: var(--panel-w);
 }
 
+#panel-toggle {
+  display: none;
+}
+
 html.touch #panel-toggle {
   display: block;
   flex: none;
   min-height: 34px;
   padding: 3px 4px;
-  font: bold 10px Verdana, Tahoma, sans-serif;
+  font: bold 11px Verdana, Tahoma, sans-serif;
   color: var(--text);
+  text-shadow: 1px 1px 0 #000;
   text-align: center;
   cursor: pointer;
 }
