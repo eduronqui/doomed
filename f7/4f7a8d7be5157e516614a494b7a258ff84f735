@@ -1,0 +1,27 @@
+README.md
+  s_2a8c7c78ee9362::t_d91ed854ec8039 240
+index.html
+  s_2a8c7c78ee9362::t_e252d92947bee1 84
+src/style.css
+  s_2a8c7c78ee9362::t_cc99b57dd11a35 282-283,288-292,297-302,309-311,935
+tests/buildId.test.ts
+  s_2a8c7c78ee9362::t_21b9c5f9ba498e 1-28
+vite.config.ts
+  s_2a8c7c78ee9362::t_a48a84dedd8f7d 1,4-30,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f74f7a8d7be5157e516614a494b7a258ff84f735",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
