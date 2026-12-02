@@ -51,7 +51,7 @@ The twelve levels form four chapters of three levels. From chapter 2 (E4) on, en
 
 - Every time a level starts, the game saves the level, the difficulty and your loadout at that moment (health, armor, ammo, weapons and selected weapon) in the browser's localStorage, under `doomed.save`. The training level does not save.
 - If you quit in the middle of a level, you restart that level from the beginning with the loadout you had when it began. Keys, kills and your position are not saved.
-- When the game loads, a menu shows. "New game" is always there and opens the title screen with the difficulty choice. "Versus" is always there too (see [Versus](#versus-2-players)). "Continue" shows only when a save exists. It restarts the saved level at once, with the saved difficulty and loadout. Starting a new game replaces the save when the first level starts.
+- When the game loads, a menu shows. "New game" is always there and opens the title screen with the difficulty choice. "Versus" shows when the server has versus on (see [Versus](#versus-up-to-4-players)). "Continue" shows only when a save exists. It restarts the saved level at once, with the saved difficulty and loadout. Starting a new game replaces the save when the first level starts.
 - Clearing level 12 deletes the save.
 - The game ignores a save that is damaged, from another version, or points to a level that does not exist. If the browser blocks localStorage, nothing is saved and only "New game" shows.
 - With the dev URL parameters `level`, `pos`, `god`, `arsenal` or `noMonster`, the game does not save, so testing does not replace your real save.
@@ -576,32 +576,38 @@ Each level has its own looping track. All music is synthesized in the browser: a
 
 When you use the exit switch, the victory screen counts up each stat one by one: Kills, Items, Secrets (as percentages) and your Time. A gunshot sounds while a line counts. An explosion sounds when a line finishes. Then the Par time appears at once, with an explosion. Click or press Enter or Space to skip to the final numbers. Then pick a button with the mouse or with the arrow keys or W A S D and Enter or Space, or press R.
 
-## Versus (2 players)
+## Versus (up to 4 players)
 
-Pick **Versus** on the start menu to fight one other player in the arena **The Pit**. There is no chat.
+Pick **Versus** on the start menu to fight other players in the arena **The Pit**. Every player scores for themselves. There is no chat.
 
-**Connecting** (a small server sets up the match, then the browsers connect directly over WebRTC):
-1. Both players type a name, up to 12 characters. The name is required: Host a match and Join a match stay on the screen and ask for a name until it has at least one letter or digit. Markup and control characters are removed.
-2. The host picks **Host a match** and gets a room code of 6 letters, for example `KMTQRB`. The code never uses I or O. **Copy the code** puts it on the clipboard. The host tells the code to the guest by any chat or by voice.
-3. The guest picks **Join a match**, types the code and picks **Join** (or presses Enter). Small letters, spaces and dashes are fine.
-4. The match starts on both screens as soon as the browsers connect.
+The server sets the most players a room can hold (2 to 4, see the [README](../README.md#versus-on-or-off-versus-flag)). The menu shows that number.
 
-Errors: "Room not found" (wrong code, or the room closed), "Room is full" (the room already has a guest), "Could not reach the server", "Too many tries" (more than 20 rooms or joins from one address in 10 minutes), "The host left", "The other player could not connect, or left" (on the host), and "Could not connect to the other player" when the browsers cannot reach each other within 20 seconds.
+**Connecting** (a small server sets up the match, then each guest's browser connects directly to the host's over WebRTC):
+1. Every player types a name, up to 12 characters. The name is required: Host a match and Join a match stay on the screen and ask for a name until it has at least one letter or digit. Markup and control characters are removed. When a name is already in the room, the host adds a number, for example "Ana 2".
+2. The host picks **Host a match** and gets a room code of 6 letters, for example `KMTQRB`. The code never uses I or O. **Copy the code** puts it on the clipboard. The host tells the code to the other players by any chat or by voice.
+3. Each guest picks **Join a match**, types the code and picks **Join** (or presses Enter). Small letters, spaces and dashes are fine.
+4. The lobby shows every player who joined, in their color, and the open places. The host picks the frag limit with **First to N frags** (2, 4, 6, 8 or 10; 10 at first). Guests see the list and the frag limit.
+5. The host picks **Start** when there are 2 or more players. Then the room closes: nobody can join a match that has started.
 
-A room closes when a player leaves, and after 5 minutes. The server only passes the connection setup between the two browsers; the game data goes directly between them.
+Errors: "Room not found" (wrong code, or the room closed), "Room is full", "Could not reach the server", "Too many tries" (more than 20 rooms or joins from one address in 10 minutes), "The host left", "The player left before the match started" (on the host), and "Could not connect to the other player" when the browsers cannot reach each other within 20 seconds.
 
-Playing online shares your IP address with the other player, with the DOOMED server, and with Cloudflare's STUN server that helps the browsers find each other. When a direct connection is not possible (most mobile data, strict home or office routers), the game sends the match through Cloudflare's TURN relay. Then the other player does not see your address.
+A room closes when the host leaves or starts the match, and after 5 minutes. A guest who leaves the lobby opens their place again. The server only passes the connection setup between the browsers; the game data goes directly between each guest and the host.
+
+Playing online shares your IP address with the host, with the DOOMED server, and with Cloudflare's STUN server that helps the browsers find each other. The host sees the address of every player; guests do not see each other's address. When a direct connection is not possible (most mobile data, strict home or office routers), the game sends the match through Cloudflare's TURN relay. Then the host does not see your address.
 
 **Rules**
-- The host's Marine is **green**, the guest's Marine is **blue**. Name labels use the same colors.
-- First to **10 frags** wins. The score shows at the top of the screen, with each name and frag count in its team color, and also in the side panel under the map.
-- You start and respawn with 100 health, no armor, the knife, the sidearm and 40 bullets. A dead Marine respawns after 2.5 seconds at the start point farthest from the other player. While you wait, a countdown shows "Respawn in 3, 2, 1".
-- Weapons work as in the episode; armor absorbs a third of the damage. You cannot hurt yourself.
+- The colors follow the join order: the host is **green**, then **blue**, **orange** and **purple**. Name labels, tracers and the score use the same colors.
+- The first player to reach the frag limit wins. The score shows at the top of the screen, with each name and frag count in its color, and also in the side panel under the map.
+- The players start in different corners of The Pit: with 2 players, opposite corners.
+- You start and respawn with 100 health, no armor, the knife, the sidearm and 40 bullets. A dead Marine respawns after 2.5 seconds at the start point farthest from the nearest living player. While you wait, a countdown shows "Respawn in 3, 2, 1".
+- Weapons work as in the episode; armor absorbs a third of the damage. You cannot hurt yourself. A shot hits the first player on its line.
 - Items come back after they are taken: medkits, stimpacks, clips and shells after 15 seconds, the armor after 30, the shotgun after 20 and the rotary gun after 30. The arena has 2 medkits and 4 stimpacks.
 - Esc opens a menu to keep playing or leave the match. The match does not pause.
-- The host runs the match. Keep the host's game window visible: browsers pause hidden tabs, and then the match freezes for both players.
+- **A guest who leaves** drops out: their Marine goes away, and their frags stay on the score in gray. The match goes on while 2 or more players remain. When only one player remains, that player wins.
+- **When the host leaves**, the match ends for everyone with "CONNECTION LOST".
+- The host runs the match. Keep the host's game window visible: browsers pause hidden tabs, and then the match freezes for every player.
 
-**The arena** is point-symmetric, so both starts are fair: open concrete lanes in the middle, grate halls in the north and south, side rooms with cover, crates and lamps. Each side has a shotgun, a rotary gun, an armor, a medkit and stimpacks.
+**The arena** is point-symmetric, so the starts are fair: open concrete lanes in the middle, grate halls in the north and south, side rooms with cover, crates and lamps. It has a start in each corner. Each side has a shotgun, a rotary gun, an armor, a medkit and stimpacks.
 
 ## Level 1: Outpost Breach
 

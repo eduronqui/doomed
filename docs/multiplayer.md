@@ -1,12 +1,12 @@
 # Multiplayer
 
-Plans and design notes for multiplayer. The rules of the built versus mode are in [gameplay.md](gameplay.md#versus-2-players). How to deploy the server is in the [README](../README.md#deploying-to-cloudflare).
+Plans and design notes for multiplayer. The rules of the built versus mode are in [gameplay.md](gameplay.md#versus-up-to-4-players). How to deploy the server is in the [README](../README.md#deploying-to-cloudflare).
 
 ## Status
 
 | Part | Status |
 | --- | --- |
-| 2-player versus in the arena The Pit | Built |
+| Versus for 2 to 4 players in the arena The Pit, with a lobby | Built (live limit set by `MAX_PLAYERS`) |
 | Host-authoritative `ArenaWorld`, inputs up and snapshots down | Built |
 | Signaling: Cloudflare Worker, one Durable Object per 6-letter room code, trickle ICE | Built |
 | STUN (Cloudflare) and TURN relay with short-lived credentials per player | Built |
@@ -14,9 +14,9 @@ Plans and design notes for multiplayer. The rules of the built versus mode are i
 | Frag count on screen and respawn countdown | Built |
 | Player count in one place (`src/sim/players.ts`); the rules work for any number of players | Built |
 | Runtime flag: the Worker variable `VERSUS` closes the signaling routes and hides the menu entry when off ([README](../README.md#versus-on-or-off-versus-flag)) | Built |
-| Runtime player limit: the Worker variable `MAX_PLAYERS`, capped by the code limit in `src/sim/players.ts` | Built (the code limit is still 2) |
-| [More players in versus (up to 4)](#more-players-in-versus-up-to-4) | Planned, next |
-| [Host migration](#host-migration): a guest becomes the host when the host leaves | Planned, after 4 players |
+| Runtime player limit: the Worker variable `MAX_PLAYERS`, capped by the code limit in `src/sim/players.ts` (4) | Built |
+| [More players in versus (up to 4)](#more-players-in-versus-up-to-4) | Built, except the larger arena |
+| [Host migration](#host-migration): a guest becomes the host when the host leaves | Planned, next |
 | [Merge into main](#merging-versus-into-main): Cloudflare hosting for main, one Marine look everywhere | Planned |
 | Client-side prediction and interpolation | Not built |
 | Co-op in the episode | Not built |
@@ -24,6 +24,18 @@ Plans and design notes for multiplayer. The rules of the built versus mode are i
 ## More players in versus (up to 4)
 
 Goal: 3 or 4 players in one versus match, free-for-all, with the same host-authoritative design.
+
+**Built.** The rules for players in [gameplay.md](gameplay.md#versus-up-to-4-players). To let players use it, set the Worker variable `MAX_PLAYERS` to 3 or 4. What the build changed from the plan below:
+- **Guest ids, not guest numbers 1 to 3.** The room gives each guest an id from a counter in its storage and never reuses one. A late signal for a guest who left can never reach a newer guest. The guest's slot in the match (1 to 3) is set by the host at Start, in join order.
+- **Guests keep their signaling socket open until Start**, so the room counts the players correctly. At Start the host closes its socket, which closes the room. That is how "no joining a match that has started" is enforced on the server.
+- **Colors are orange and purple**, not red and yellow: `0xc47a32` and `0x9468c4`, about as bright as green and blue.
+- **Starts:** The Pit has a start in each corner. The first starts spread by distance (`spreadStarts`), so 2 players still begin in opposite corners.
+- **Code:** `src/net/peer.ts` (`PeerLink` for one WebRTC link, `HostRoom` and `GuestRoom` for the signaling socket), `src/net/lobby.ts` (`HostLobby`, `joinLobby`), `worker/room.ts`, and `ArenaScene` with one link per guest slot.
+
+Still open:
+- **Larger arena for 4**, hand-drawn, draft first. The Pit works for 4 but is tight.
+- **Measure the host upload** in a real 4-player match on different networks, and write the number under "Bandwidth and cost".
+- **Lobby squatting:** a guest who joins and never connects holds a place until the room closes (5 minutes). Only people with the code can do this. If it becomes a problem, the host can close links that do not send their name within a few seconds.
 
 ### Decisions
 
@@ -98,7 +110,7 @@ Still to do:
 | 2. Room with up to 3 guests and guest numbers, with tests | Medium |
 | 3. Host with one link per guest | Medium |
 | 4. Lobby with names and Start | Small |
-| 5. Red and yellow Marines, scoreboard list | Small, no new art |
+| 5. Orange and purple Marines, scoreboard list | Small, no new art |
 | 6. Larger arena for 4, hand-drawn, draft first | Medium |
 
 Steps 1 to 4 already allow a 3-player match in The Pit with 2 extra starts.
