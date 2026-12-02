@@ -11,6 +11,7 @@ import { ACTOR_FOOT, CORPSE_DEPTH, FLOOR_DEPTH, GUN_HEIGHT_PX, NAME_DEPTH, OVERL
 import { TILE, WALL_HEIGHT } from './art/tiles';
 import { ATLAS, FLOOR_VARIANTS, WALL_VARIANTS, key } from './atlas';
 import { Lighting, type Light } from './lighting';
+import { ControlMixer } from './input';
 
 export type Role = 'host' | 'guest';
 
@@ -36,6 +37,7 @@ const FX_TIME: Record<ArenaEffect, number> = { blood: 0.065, puff: 0.065, explos
 const HURT_TINT = 0xff9090;
 const OWN_TRACER = 0xfff0a0;
 const INPUT_STALE = 0.25;
+const STILL_POINTER = { x: -1, y: -1 };
 const BACKGROUND_TICK_MS = (SNAPSHOT_EVERY * 1000) / 2;
 const LEFT_COLOR = '#6f6a62';
 const LAYER_GAP = 0.01;
@@ -83,7 +85,7 @@ export class ArenaScene extends Phaser.Scene {
   private slotQueued: number | null = null;
   private remoteInputs: Input[] = [];
   private inputAt: number[] = [];
-  private touchAim = 0;
+  private readonly controls = new ControlMixer();
   private ticker: Worker | null = null;
   private lastTick = 0;
   private outgoing: Input = IDLE_INPUT;
@@ -121,6 +123,7 @@ export class ArenaScene extends Phaser.Scene {
     this.menuOpen = false;
     this.remoteInputs = [];
     this.inputAt = [];
+    this.controls.reset();
     this.outgoing = IDLE_INPUT;
 
     this.buildMap();
@@ -256,36 +259,30 @@ export class ArenaScene extends Phaser.Scene {
     };
   }
 
-  /** Keyboard and mouse, or the touch sticks: the left stick moves, the right stick aims and fires. On touch the aim follows the right stick, or the walking direction when it is released. */
+  /** The shared ControlMixer, as in the episode. On a touch screen the pointer is the thumb on a stick, so the aim comes only from the sticks, or the current facing before the first stick input. */
   private readInput(): Input {
     const k = this.keys;
     const touch = this.deps.touch;
-    const blocked = this.menuOpen || this.ended || touch.isBlocked;
-    const sticks = touch.isEnabled ? touch.read() : null;
-    const moveX = blocked ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0) || (sticks?.moveX ?? 0);
-    const moveY = blocked ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0) || (sticks?.moveY ?? 0);
-    const me = this.world.players[this.local];
-    let aimX: number;
-    let aimY: number;
-    if (sticks) {
-      if (sticks.isAiming) this.touchAim = sticks.aimAngle;
-      else if (moveX !== 0 || moveY !== 0) this.touchAim = Math.atan2(moveY, moveX);
-      aimX = me.x + Math.cos(this.touchAim);
-      aimY = me.y + Math.sin(this.touchAim);
-    } else {
-      const ptr = this.input.activePointer;
-      const wp = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
-      aimX = wp.x / TILE;
-      aimY = (wp.y + GUN_HEIGHT_PX) / TILE;
-    }
     const ptr = this.input.activePointer;
+    const c = this.controls.mix({
+      keyX: (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
+      keyY: (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
+      sticks: touch.read(),
+      pointer: touch.isEnabled ? STILL_POINTER : { x: ptr.x, y: ptr.y },
+      mouseFire: !touch.isEnabled && this.firing && ptr.leftButtonDown(),
+      fireKey: k.SPACE.isDown,
+    });
+    const blocked = this.menuOpen || this.ended || touch.isBlocked;
+    const me = this.world.players[this.local];
+    const angle = c.aimAngle ?? (touch.isEnabled ? me.angle : null);
+    const wp = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
     const input: Input = {
       ...IDLE_INPUT,
-      moveX,
-      moveY,
-      aimX,
-      aimY,
-      fire: !blocked && ((!sticks && this.firing && ptr.leftButtonDown()) || k.SPACE.isDown || (sticks?.isFiring ?? false)),
+      moveX: blocked ? 0 : c.moveX,
+      moveY: blocked ? 0 : c.moveY,
+      aimX: angle === null ? wp.x / TILE : me.x + Math.cos(angle),
+      aimY: angle === null ? (wp.y + GUN_HEIGHT_PX) / TILE : me.y + Math.sin(angle),
+      fire: !blocked && c.fire,
       weaponSlot: this.slotQueued,
       cycleWeapon: Math.sign(this.wheel),
     };
