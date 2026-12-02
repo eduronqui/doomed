@@ -229,9 +229,15 @@ Dev mode also sets `window.__doomed` to `{ world, scene }` for inspection in the
 
 The game and the signaling server deploy together as one Worker (free plan).
 
-1. Log in once: `npx wrangler login`.
-2. Run `npm run deploy`. It builds `dist/` and runs `wrangler deploy`, tagged with the short SHA of the last commit. The first deploy creates the Room Durable Object.
-3. The game is live at `https://doomed.<your-subdomain>.workers.dev`.
+1. Run `npm run deploy` (`scripts/deploy.mjs`). It:
+   - stops if there are uncommitted changes (`npm run deploy -- --allow-dirty` deploys them anyway, tagged `-dirty`) or if the branch is behind its upstream, and warns about unpushed commits;
+   - opens the Cloudflare login in the browser if you are not logged in;
+   - runs the linter and the tests, and stops if they fail;
+   - warns if the TURN secrets are missing;
+   - builds `dist/` and runs `wrangler deploy`, tagged with the short SHA of the last commit.
+
+   The first deploy creates the Room Durable Object.
+2. The game is live at `https://doomed.<your-subdomain>.workers.dev`.
 
 To deploy on every push instead, connect the repository in the Cloudflare dashboard (Workers and Pages, Import a repository) with the build command `npm run build` and the deploy command `npx wrangler deploy`.
 
