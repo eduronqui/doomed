@@ -14,7 +14,7 @@ Ideas under discussion. Nothing in this file is built yet. When an idea is built
 | [Best-run records](#best-run-records) | Under discussion, not built |
 | [Minimum loadout at level start](#minimum-loadout-at-level-start) | Under discussion, not built |
 | [Cheat codes](#cheat-codes) | Under discussion, not built |
-| [Multiplayer](multiplayer.md) | Own file. Versus built for 2 players; up to 4 players planned next, then host migration; co-op and prediction not built |
+| [Multiplayer](multiplayer.md) | Own file. Versus built for 2 to 4 players (The Pit and The Cross, with a lobby); host migration planned next; co-op and prediction not built |
 
 ### Discarded
 

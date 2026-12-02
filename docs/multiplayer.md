@@ -6,7 +6,7 @@ Plans and design notes for multiplayer. The rules of the built versus mode are i
 
 | Part | Status |
 | --- | --- |
-| Versus for 2 to 4 players in the arena The Pit, with a lobby | Built (live limit set by `MAX_PLAYERS`) |
+| Versus for 2 to 4 players, with a lobby: The Pit for 2 players, The Cross with the grenade launcher for 3 or 4 | Built (live limit set by `MAX_PLAYERS`) |
 | Host-authoritative `ArenaWorld`, inputs up and snapshots down | Built |
 | Signaling: Cloudflare Worker, one Durable Object per 6-letter room code, trickle ICE | Built |
 | STUN (Cloudflare) and TURN relay with short-lived credentials per player | Built |
