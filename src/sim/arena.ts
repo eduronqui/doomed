@@ -10,7 +10,13 @@ import { IDLE_INPUT, type Input } from './world';
 
 export type { Slot } from './players';
 
-export const FRAG_LIMIT = 10;
+export const FRAG_LIMITS = [2, 4, 6, 8, 10] as const;
+export type FragLimit = (typeof FRAG_LIMITS)[number];
+export const FRAG_LIMIT: FragLimit = 10;
+
+export function isFragLimit(value: unknown): value is FragLimit {
+  return (FRAG_LIMITS as readonly unknown[]).includes(value);
+}
 export const RESPAWN_TIME = 2.5;
 const SPAWN_ARMOR = 0;
 const SPAWN_BULLETS = 40;
@@ -43,6 +49,7 @@ export interface ArenaPlayer {
   alive: boolean;
   respawn: number;
   frags: number;
+  left: boolean;
 }
 
 export interface ArenaItem {
@@ -81,6 +88,7 @@ export interface PlayerState {
   alive: boolean;
   respawn: number;
   frags: number;
+  left: boolean;
   moving: boolean;
   walkTime: number;
   attackTime: number;
@@ -104,6 +112,7 @@ export class ArenaWorld {
   readonly decos: ArenaDeco[] = [];
   readonly spawns: { x: number; y: number }[];
   readonly revealedRooms = new Set<number>();
+  readonly fragLimit: FragLimit;
   status: ArenaStatus = 'playing';
   winner: Slot | null = null;
   time = 0;
@@ -111,7 +120,9 @@ export class ArenaWorld {
   private rng: Rng;
   private posts: { x: number; y: number; r: number }[] = [];
 
-  constructor(level: LevelData, names: readonly string[], seed = 1) {
+  constructor(level: LevelData, names: readonly string[], seed = 1, fragLimit: FragLimit = FRAG_LIMIT) {
+    if (!isFragLimit(fragLimit)) throw new Error(`Frag limit ${String(fragLimit)} is not one of ${FRAG_LIMITS.join(', ')}`);
+    this.fragLimit = fragLimit;
     this.grid = new Grid(level);
     this.rng = new Rng(seed);
     this.spawns = level.spawns.filter((s) => s.kind === 'player').map((s) => ({ x: s.x, y: s.y }));
@@ -158,6 +169,7 @@ export class ArenaWorld {
       alive: true,
       respawn: 0,
       frags: 0,
+      left: false,
     };
     this.resetLoadout(p);
     return p;
@@ -196,6 +208,7 @@ export class ArenaWorld {
       alive: p.alive,
       respawn: p.respawn,
       frags: p.frags,
+      left: p.left,
       moving: p.moving,
       walkTime: p.walkTime,
       attackTime: p.attackTime,
@@ -232,6 +245,7 @@ export class ArenaWorld {
         alive: s.alive,
         respawn: s.respawn,
         frags: s.frags,
+        left: s.left,
         moving: s.moving,
         walkTime: s.walkTime,
         attackTime: s.attackTime,
@@ -254,7 +268,24 @@ export class ArenaWorld {
     if (this.status !== 'playing') return;
     this.time += dt;
     for (const item of this.items) if (item.respawn > 0) item.respawn = Math.max(0, item.respawn - dt);
-    for (const p of this.players) this.updatePlayer(p, dt, inputs[p.slot] ?? IDLE_INPUT);
+    for (const p of this.players) if (!p.left) this.updatePlayer(p, dt, inputs[p.slot] ?? IDLE_INPUT);
+  }
+
+  /** A player who leaves keeps their slot and frags for the final score, but is out of play. With fewer than 2 players left, the last one wins. */
+  removePlayer(slot: Slot): void {
+    const p = this.players[slot];
+    if (!p || p.left) return;
+    p.left = true;
+    p.alive = false;
+    p.moving = false;
+    p.flash = 0;
+    this.message(null, `${p.name} left the match.`);
+    if (this.status !== 'playing') return;
+    const remaining = this.players.filter((o) => !o.left);
+    if (remaining.length >= MIN_PLAYERS) return;
+    this.status = 'over';
+    this.winner = remaining[0]?.slot ?? null;
+    if (remaining[0]) this.message(null, `${remaining[0].name} wins!`);
   }
 
   private updatePlayer(p: ArenaPlayer, dt: number, input: Input): void {
@@ -294,7 +325,7 @@ export class ArenaWorld {
   }
 
   others(p: ArenaPlayer): ArenaPlayer[] {
-    return this.players.filter((o) => o !== p);
+    return this.players.filter((o) => o !== p && !o.left);
   }
 
   nearestOther(p: ArenaPlayer, x = p.x, y = p.y): ArenaPlayer | null {
@@ -406,7 +437,7 @@ export class ArenaWorld {
     attacker.frags++;
     this.sound('playerDeath', target.x, target.y);
     this.message(null, `${attacker.name} fragged ${target.name}.`);
-    if (attacker.frags >= FRAG_LIMIT) {
+    if (attacker.frags >= this.fragLimit) {
       this.status = 'over';
       this.winner = attacker.slot;
       this.message(null, `${attacker.name} wins!`);

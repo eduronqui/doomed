@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA } from '../src/levels/arena';
-import { ArenaWorld, FRAG_LIMIT, RESPAWN_TIME } from '../src/sim/arena';
+import { ArenaWorld, FRAG_LIMIT, FRAG_LIMITS, RESPAWN_TIME, isFragLimit, type FragLimit } from '../src/sim/arena';
 import { parseLevel } from '../src/sim/level';
 import { IDLE_INPUT, type Input } from '../src/sim/world';
 import { encode, parseHostMessage } from '../src/net/protocol';
@@ -182,5 +182,81 @@ describe('arena rules with three players', () => {
     const guest = trio();
     if (msg?.t === 'snap') guest.applySnapshot(msg.snap);
     expect(guest.players.map((p) => p.x)).toEqual(host.players.map((p) => p.x));
+  });
+});
+
+describe('frag limit setting', () => {
+  it('ends the match at the chosen limit', () => {
+    for (const limit of FRAG_LIMITS) {
+      const w = new ArenaWorld(parseLevel('duel', '##########\n#P......P#\n##########'), ['Green', 'Blue'], 1, limit);
+      expect(w.fragLimit).toBe(limit);
+      w.players[0].frags = limit - 1;
+      w.players[1].health = 1;
+      run(w, 0.5, { fire: true });
+      expect(w.status).toBe('over');
+      expect(w.winner).toBe(0);
+    }
+  });
+
+  it('keeps 10 as the default and refuses a limit outside the list', () => {
+    expect(duel().fragLimit).toBe(FRAG_LIMIT);
+    expect(FRAG_LIMIT).toBe(10);
+    for (const bad of [0, 1, 3, 12, 2.5, -2]) {
+      expect(() => new ArenaWorld(parseLevel('duel', '##########\n#P......P#\n##########'), ['A', 'B'], 1, bad as FragLimit)).toThrow();
+      expect(isFragLimit(bad)).toBe(false);
+    }
+  });
+});
+
+describe('a player who leaves', () => {
+  const trio = (): ArenaWorld => {
+    const w = new ArenaWorld(parseLevel('trio', '##############\n#P....P.....P#\n##############'), ['A', 'B', 'C']);
+    for (const p of w.players) p.cooldown = 0;
+    return w;
+  };
+  const idle = (w: ArenaWorld): Input[] => w.players.map((p) => ({ ...IDLE_INPUT, aimX: p.x, aimY: p.y + 1 }));
+
+  it('drops out, keeps the slot and frags, and the match goes on with 2 players', () => {
+    const w = trio();
+    w.players[1].frags = 3;
+    w.removePlayer(1);
+    expect(w.status).toBe('playing');
+    expect(w.players.map((p) => p.slot)).toEqual([0, 1, 2]);
+    expect(w.players[1]).toMatchObject({ left: true, alive: false, frags: 3 });
+    expect(w.others(w.players[0]).map((p) => p.slot)).toEqual([2]);
+    expect(w.drainEvents()).toContainEqual({ type: 'message', slot: null, text: 'B left the match.' });
+  });
+
+  it('cannot be hit, blocks no shot and never respawns', () => {
+    const w = trio();
+    const [a, b, c] = w.players;
+    c.health = 1;
+    w.removePlayer(1);
+    const inputs = idle(w);
+    inputs[0] = { ...inputs[0], aimX: c.x, aimY: c.y, fire: true };
+    w.update(STEP, inputs);
+    expect(c.alive).toBe(false);
+    expect(a.frags).toBe(1);
+    for (let t = 0; t < RESPAWN_TIME * 2; t += STEP) w.update(STEP, idle(w));
+    expect(b.alive).toBe(false);
+    expect(b.left).toBe(true);
+  });
+
+  it('ends the match when only one player remains, and that player wins', () => {
+    const w = trio();
+    w.removePlayer(1);
+    w.removePlayer(2);
+    expect(w.status).toBe('over');
+    expect(w.winner).toBe(0);
+  });
+
+  it('is copied to the guest through the snapshot', () => {
+    const host = trio();
+    host.removePlayer(2);
+    const msg = parseHostMessage(encode({ t: 'snap', snap: host.snapshot([]) }), host.items.length, 3);
+    const guest = trio();
+    if (msg?.t === 'snap') guest.applySnapshot(msg.snap);
+    expect(guest.players[2].left).toBe(true);
+    expect(guest.others(guest.players[0]).map((p) => p.slot)).toEqual([1]);
   });
 });

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ARENA } from '../levels/arena';
-import { ArenaWorld, FRAG_LIMIT, type ArenaEvent, type ArenaPlayer } from '../sim/arena';
+import { ArenaWorld, type ArenaEvent, type ArenaPlayer } from '../sim/arena';
 import { HOST_SLOT, teamOf, type Slot } from '../sim/players';
 import { IDLE_INPUT, type Input } from '../sim/world';
 import { dist } from '../sim/types';
@@ -123,7 +123,7 @@ export class ArenaScene extends Phaser.Scene {
     this.deps.hud.setTip(null, null);
     this.updateScore();
     this.deps.music.play(ARENA.music);
-    this.deps.hud.message(`${this.names.map((n, slot) => `${n} (${teamOf(slot).id})`).join(' vs ')}. First to ${FRAG_LIMIT} frags wins.`, 'info', 0);
+    this.deps.hud.message(`${this.names.map((n, slot) => `${n} (${teamOf(slot).id})`).join(' vs ')}. First to ${this.world.fragLimit} frags wins.`, 'info', 0);
 
     if (import.meta.env.DEV) (window as unknown as { __arena: unknown }).__arena = { world: this.world, scene: this };
     this.link.onMessage = (raw) => (this.role === 'host' ? this.onClientMessage(raw) : this.onHostMessage(raw));
@@ -398,6 +398,10 @@ export class ArenaScene extends Phaser.Scene {
     const w = this.world;
     w.players.forEach((p, i) => {
       const v = this.views[i];
+      if (p.left) {
+        for (const part of [v.sprite, v.team, v.label, v.muzzle]) part.setVisible(false);
+        return;
+      }
       if (!p.alive) {
         v.sprite.setFrame(key.marineCorpseLayer('base')).setOrigin(0.5, 0.7).setDepth(CORPSE_DEPTH + p.y).setTint(0xffffff);
         v.team

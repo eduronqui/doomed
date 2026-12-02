@@ -89,7 +89,7 @@ function parsePlayer(v: unknown): PlayerState | null {
   const p = v as Record<string, unknown>;
   const nums = ['x', 'y', 'angle', 'health', 'armor', 'bullets', 'shells', 'respawn', 'frags', 'walkTime', 'attackTime', 'hurtTime', 'flash'] as const;
   if (!nums.every((k) => isNum(p[k]))) return null;
-  if (!isBool(p.alive) || !isBool(p.moving) || !isWeapon(p.weapon)) return null;
+  if (!isBool(p.alive) || !isBool(p.moving) || !isBool(p.left) || !isWeapon(p.weapon)) return null;
   if (!Array.isArray(p.weapons) || p.weapons.length > WEAPON_ORDER.length || !p.weapons.every(isWeapon)) return null;
   return {
     x: p.x as number,
@@ -104,6 +104,7 @@ function parsePlayer(v: unknown): PlayerState | null {
     alive: p.alive,
     respawn: p.respawn as number,
     frags: Math.max(0, Math.min(999, Math.round(p.frags as number))),
+    left: p.left,
     moving: p.moving,
     walkTime: p.walkTime as number,
     attackTime: p.attackTime as number,

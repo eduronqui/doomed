@@ -51,7 +51,7 @@ describe('client messages', () => {
 });
 
 describe('host messages', () => {
-  const player = { x: 1, y: 1, angle: 0, health: 100, armor: 0, bullets: 40, shells: 0, weapons: ['knife', 'pistol'], weapon: 'pistol', alive: true, respawn: 0, frags: 0, moving: false, walkTime: 0, attackTime: 0, hurtTime: 0, flash: 0 };
+  const player = { x: 1, y: 1, angle: 0, health: 100, armor: 0, bullets: 40, shells: 0, weapons: ['knife', 'pistol'], weapon: 'pistol', alive: true, respawn: 0, frags: 0, left: false, moving: false, walkTime: 0, attackTime: 0, hurtTime: 0, flash: 0 };
   const snap = (over: Record<string, unknown> = {}): string =>
     JSON.stringify({ t: 'snap', snap: { time: 1, status: 'playing', winner: null, players: [player, player], items: [true], events: [], ...over } });
 
@@ -63,6 +63,8 @@ describe('host messages', () => {
     expect(parseHostMessage(snap({ items: [true, false] }), 1, 2)).toBeNull();
     expect(parseHostMessage(snap({ players: [player] }), 1, 2)).toBeNull();
     expect(parseHostMessage(snap({ players: [{ ...player, weapon: 'bfg' }, player] }), 1, 2)).toBeNull();
+    expect(parseHostMessage(snap({ players: [{ ...player, left: 'yes' }, player] }), 1, 2)).toBeNull();
+    expect(parseHostMessage(snap({ players: [{ ...player, left: undefined }, player] }), 1, 2)).toBeNull();
     expect(parseHostMessage(snap({ events: Array.from({ length: 201 }, () => ({ type: 'effect', effect: 'puff', x: 1, y: 1 })) }), 1, 2)).toBeNull();
   });
 
