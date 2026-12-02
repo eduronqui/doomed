@@ -14,6 +14,7 @@ Plans and design notes for multiplayer. The rules of the built versus mode are i
 | Frag count on screen and respawn countdown | Built |
 | Player count in one place (`src/sim/players.ts`); the rules work for any number of players | Built |
 | [More players in versus (up to 4)](#more-players-in-versus-up-to-4) | Planned, next |
+| [Host migration](#host-migration): a guest becomes the host when the host leaves | Planned, after 4 players |
 | [Merge into main](#merging-versus-into-main): Cloudflare hosting for main, one Marine look everywhere | Planned |
 | Client-side prediction and interpolation | Not built |
 | Co-op in the episode | Not built |
@@ -25,7 +26,8 @@ Goal: 3 or 4 players in one versus match, free-for-all, with the same host-autho
 ### Decisions
 
 - **Star around the host.** Each guest connects only to the host. The guests never connect to each other. The host holds one WebRTC link per guest.
-- **Free-for-all.** Every player scores for themselves. First to 10 frags wins.
+- **Free-for-all.** Every player scores for themselves. The first player to reach the frag limit wins.
+- **Frag limit set by the host:** 2, 4, 6, 8 or 10, chosen in the lobby. The default is 10, the same as today.
 - **Up to 4 players** in a room: the host and up to 3 guests.
 - **No joining a match that has started.** Players join in the lobby. The host presses Start.
 - **A player who leaves** drops out. The match goes on while at least 2 players remain. With 1 player left, that player wins.
@@ -36,7 +38,7 @@ Goal: 3 or 4 players in one versus match, free-for-all, with the same host-autho
 - Each guest gets a number (1 to 3) from the room. The number goes in the WebSocket attachment, so it survives hibernation.
 - Messages between the host and a guest carry the guest number: the host says which guest a message is for, and the room tells the host which guest a message came from. A guest can only talk to the host.
 - The room tells the host when a guest joins or leaves (`peer` and `left` with the guest number), and sends TURN credentials to each new guest and a fresh set to the host for that guest.
-- The room closes when the host leaves. When a guest leaves, only that guest's slot opens again, in the lobby.
+- The room closes when the host leaves, until [host migration](#host-migration) is built. When a guest leaves, only that guest's slot opens again, in the lobby.
 - The limit of 20 rooms or joins per address stays.
 
 ### Client network
@@ -50,24 +52,26 @@ Goal: 3 or 4 players in one versus match, free-for-all, with the same host-autho
 - The host sees the room code and a list of joined names with their colors. **Start** is available with 2 or more players.
 - Guests see "Waiting for the host to start" and the list of names.
 - Names must differ. A duplicate name gets a number added, for example "Edu 2".
+- The host picks the frag limit (2, 4, 6, 8 or 10) before Start. Guests see the value. The `start` message carries it.
 
 ### Game rules (`src/sim/arena.ts`)
 
 Done: `src/sim/players.ts` holds `MIN_PLAYERS`, `MAX_PLAYERS`, the slot check and the `TEAMS` table (tint and label color per slot). `ArenaWorld` takes a list of names. Shots hit the nearest player on the line, melee hits the nearest player in reach, and a respawn picks the start farthest from the nearest living player. Tests already play 3-player matches in the simulation. To allow 4 players, raise `MAX_PLAYERS` and add two `TEAMS` entries with a tint each.
 
 Still to do:
-- **Leaving:** a player who leaves is removed from the snapshot. Their frags stay on the final score.
-- The frag limit stays 10. Open point: lower it to 8 for 4 players, if matches feel long.
+- **Leaving:** a player who leaves is removed from the snapshot. Their frags stay on the final score. The link already tells the host fast when a guest leaves: `PeerLink` closes on `pagehide`, on the `failed` or `closed` connection state, and after 4 seconds in `disconnected` (`DROP_GRACE_MS`). The host must remove only that guest, not end the match.
+- **Frag limit:** `ArenaWorld` takes the limit as a setting instead of the fixed `FRAG_LIMIT = 10`. The start message and the HUD ("First to N frags wins") show the chosen value. This also works for 2 players, so it can ship before the rest.
 
 ### Content and art
 
-- **Map:** The Pit has 2 starts and is built for 1 against 1. Draw a larger arena by hand with 4 starts, loops and several routes. Show a draft before building. Until then, test 3 players in The Pit with 2 extra starts.
+- **Map:** The Pit has 2 starts and is built for 1 against 1. Draw a larger arena by hand with 4 starts, loops and several routes. Decided: show a draft for review before building. Until then, test 3 players in The Pit with 2 extra starts.
 - **Colors (done):** a team color is a tint in `TEAMS`, not a sprite set. Versus draws each Marine as two images: a base layer (skin, visor, boots, belt, weapon) and a gray team layer (body, legs, helmet, pads) tinted with the team color. The art code splits the green Marine into both layers by drawing it a second time with probe colors and keeping the pixels that change. So red and yellow cost no art and no sprite sheet space: add `{ id: 'red', tint: 0xd6463c, color: '#ff5a4a' }`. Pick tints about as bright as green (`0x6fa056`) and blue (`0x5c83cb`), so the shading looks the same. The episode Marine keeps its baked green sprite.
 - **Screen:** the scoreboard at the top becomes a short list sorted by frags. Name labels, tracers and the side panel use the 4 colors.
 
 ### Protocol and security
 
 - `protocol.ts` accepts slots 0 to 3 and lists of up to 4 players and names. Everything else stays strict.
+- The frag limit in `start` must be one of 2, 4, 6, 8 or 10. Any other value refuses the message.
 - The host limits messages per guest, as today, and drops a guest who floods.
 - Each guest sees the IP address of the host only, not of the other guests. Guests who use TURN hide their address from the host too.
 
@@ -78,20 +82,20 @@ Still to do:
 
 ### Tests
 
-- Rules: 3 and 4 player frags, respawns away from the nearest player, a player who leaves, the win with 1 player left, duplicate names.
+- Rules: 3 and 4 player frags, respawns away from the nearest player, a player who leaves, the win with 1 player left, duplicate names, the win at each frag limit.
 - Room rules: up to 3 guests, a full room, guest numbers, messages routed to the right guest, a guest who sends to another guest is refused.
-- Protocol: the strict checks with the larger lists.
+- Protocol: the strict checks with the larger lists, and the allowed frag limits.
 - By hand: 3 browsers on different networks, through the deployed Worker.
 
 ### Order and size
 
 | Step | Size |
 | --- | --- |
-| 1. Rules for 2 to 4 players in `ArenaWorld`, with tests | Medium |
+| 1. Rules for 2 to 4 players in `ArenaWorld`, frag limit as a setting, with tests | Medium |
 | 2. Room with up to 3 guests and guest numbers, with tests | Medium |
 | 3. Host with one link per guest | Medium |
 | 4. Lobby with names and Start | Small |
-| 5. Red and yellow Marines, scoreboard list | Small in code, larger sprite sheet |
+| 5. Red and yellow Marines, scoreboard list | Small, no new art |
 | 6. Larger arena for 4, hand-drawn, draft first | Medium |
 
 Steps 1 to 4 already allow a 3-player match in The Pit with 2 extra starts.
@@ -103,6 +107,56 @@ A Durable Object could run `ArenaWorld` itself, with every player on a WebSocket
 - **Gains:** no TURN, no failed connections, no host advantage.
 - **Costs:** a bit more delay, and much more Durable Object traffic. A rough estimate: inputs at 30 per second from 4 players use the free 100,000 requests per day in about 25 matches. Fewer inputs per second allow more.
 - Not chosen for now. It is a good fit if public matches with strangers ever matter, because the host cannot cheat.
+
+## Host migration
+
+Goal: when the host leaves a match with 3 or more players, one guest becomes the host and the match goes on. With 2 players, nothing changes: the guest sees "CONNECTION LOST".
+
+Build it after [more players](#more-players-in-versus-up-to-4), because it needs a room with more than one guest.
+
+### What is already ready
+
+- Weapons are hitscan. No shot is in flight, so the match state is small.
+- Each guest applies every snapshot to its own `ArenaWorld` (`applySnapshot`). A guest already holds positions, health, armor, ammo, weapons, frags, the match time and the winner.
+
+### Decisions
+
+- **New host:** the guest with the lowest slot that is still connected. Every guest knows the slots, so all guests pick the same one without a vote.
+- **Reconnect through the room (chosen).** In the star, every link goes through the host, so all links stop when the host leaves. The guests connect again to the new host through the signaling room. The game freezes for about 1 to 3 seconds, more through TURN, with a "Host left. Reconnecting..." message.
+- **Slots and names stay the same.** The new host keeps its slot. Frags, colors and the frag limit do not change.
+- **The clock stops during the freeze.** Nobody can move, so the match time and the respawn timers wait until the links are up again.
+- **Late reconnect is allowed.** A guest that reconnects after the new host has started still joins again, until its 20-second connect timeout ends. Then it drops out.
+
+### Changes
+
+- **Snapshot:** add the item respawn timers (today only `items: boolean[]`), so items come back at the right time. A new random seed for the new host is fine. Check that weapon cooldowns are in the snapshot.
+- **Signaling socket:** guests keep their WebSocket open during the match. Today it closes 3 seconds after the data channel opens (`SIGNAL_LINGER_MS`). Hibernation keeps the idle sockets cheap.
+- **Room:**
+  - When the host leaves during a match, do not close the room. Send `host-changed` with the new host's guest number to every guest.
+  - The chosen guest becomes the host in the room: it gets the `host` role and fresh TURN credentials for each remaining guest.
+  - The 2-hour room lifetime stays.
+- **Client:**
+  - The new host starts its `ArenaWorld` from the last snapshot and runs the match from there.
+  - The other guests make a new `PeerLink` to the new host, with the 20-second connect timeout.
+  - A guest that cannot connect again in 20 seconds drops out, as in a normal leave.
+- **Protocol:** `host-changed` carries only the guest number. The room checks that the guest is still connected.
+
+### Discarded: full mesh
+
+Every player connects to every other player (6 links with 4 players), so the next host is already connected and the match goes on with no freeze. Not chosen: more links and TURN credentials, more ways to fail at the start, and one guest that cannot reach another guest breaks the migration. Choose it only if the reconnect freeze is a real problem.
+
+### Security
+
+- **Control:** the new host controls the state, as the first host did. A host that cheats can change frags or health, but the first host could do that too. Not worse than today.
+- **IP addresses:** in the star, a guest sees only the host's address. After a migration, the new host is a former guest and sees the addresses of the other guests. Guests on TURN stay hidden. The lobby notice about IP addresses must say this.
+- **Who becomes host:** the room picks the new host from the guest numbers it gave out. No client can claim to be the new host. A guest cannot start a migration either: only the real host's socket closing starts one.
+- **Signaling abuse:** guests keep their signaling socket open for the whole match, so the per-socket message limit (`SIGNALS_PER_SOCKET_MAX`) must still apply. A guest cannot use the open socket to flood the room.
+
+### Tests
+
+- Room: the host leaves during a match, the room stays open, `host-changed` goes to every guest with the lowest slot, the new host gets the `host` role.
+- Rules: an `ArenaWorld` started from a snapshot plays on with the same frags, frag limit, items and respawn timers. The clock does not move while the match waits for links.
+- By hand: 3 browsers, close the host tab, the other two go on. A guest that reconnects late joins again.
 
 ## Merging versus into main
 
