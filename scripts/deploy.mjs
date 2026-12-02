@@ -63,16 +63,13 @@ function checkSecrets() {
   }
 }
 
-function verify() {
-  step('Running the linter');
-  run('npm', ['run', 'linter']);
-  step('Running the tests');
-  run('npm', ['test']);
+function build() {
+  step('Running the linter and the tests, then building (the same steps as Workers Builds)');
+  run('npm', ['run', 'ci:build']);
 }
 
 function deploy() {
-  step('Building and deploying');
-  run('npm', ['run', 'build']);
+  step('Deploying');
   const dirty = git('status', '--porcelain') !== '';
   const tag = `${git('rev-parse', '--short', 'HEAD')}${dirty ? '-dirty' : ''}`;
   run('npx', ['wrangler', 'deploy', '--tag', tag]);
@@ -81,6 +78,6 @@ function deploy() {
 
 checkTree();
 ensureLogin();
-verify();
+build();
 checkSecrets();
 deploy();

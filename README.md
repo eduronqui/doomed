@@ -4,7 +4,7 @@ A fast top-down shooter with a demon-invasion theme. The view, pixel art and int
 
 All sprites are drawn in code and baked into one sprite sheet (`src/assets/sprites.png` with the atlas `src/assets/sprites.json`). All sound effects and the music of each level are synthesized at runtime with WebAudio. The project has no audio files.
 
-**Play it:** https://doomed-nine.vercel.app/
+**Play it:** https://doomed-game.xyz/
 
 - Game rules, enemies, weapons, items and walkthroughs of all twelve levels: [docs/gameplay.md](docs/gameplay.md)
 - How to add levels, characters, sprites, sounds, music and more: [docs/extending.md](docs/extending.md)
@@ -237,9 +237,33 @@ The game and the signaling server deploy together as one Worker (free plan).
    - builds `dist/` and runs `wrangler deploy`, tagged with the short SHA of the last commit.
 
    The first deploy creates the Room Durable Object.
-2. The game is live at `https://doomed.<your-subdomain>.workers.dev`. The credits line in the side panel shows the deployed commit, the same as the deploy tag, with a link to it on GitHub. A build with uncommitted changes shows `<sha>-dirty` without a link, and `npm run dev` shows `dev`.
+2. The game is live at https://doomed-game.xyz/ (a Workers Custom Domain, set in `routes` in `wrangler.jsonc`; Cloudflare makes its DNS record and certificate on deploy) and still at `https://doomed.<your-subdomain>.workers.dev`. The credits line in the side panel shows the deployed commit, the same as the deploy tag, with a link to it on GitHub. A build with uncommitted changes shows `<sha>-dirty` without a link, and `npm run dev` shows `dev`.
 
-To deploy on every push instead, connect the repository in the Cloudflare dashboard (Workers and Pages, Import a repository) with the build command `npm run build` and the deploy command `npx wrangler deploy`.
+### Deploy on every push (Workers Builds)
+
+Every push to `versus-multiplayer` deploys through Workers Builds. The build steps live in `package.json`, so the dashboard only names them:
+
+| Setting (Worker `doomed`, Settings, Build) | Value |
+| --- | --- |
+| Git repository | `eduronqui/doomed` |
+| Production branch | `versus-multiplayer` (`main` after the merge) |
+| Build command | `npm run ci:build` (linter, tests, Vite build) |
+| Deploy command | `npm run ci:deploy` (`wrangler deploy`, tagged with the short commit SHA) |
+| Builds for non-production branches | Off |
+
+The Node version comes from `.nvmrc`. A failing linter or test stops the build before the deploy.
+
+### What is code and what is not
+
+Everything about the Worker is in `wrangler.jsonc`: the name, the static assets, the Durable Objects and their migrations, the custom domain `doomed-game.xyz` (each deploy makes its DNS record and certificate if they are missing) and the `workers.dev` address. Only these live outside the repo:
+
+1. The `doomed-game.xyz` zone on Cloudflare (nameservers at the registrar point to Cloudflare).
+2. The Workers Builds connection and the settings in the table above.
+3. The TURN secrets (see below). They stay on the Worker across deploys; `npm run deploy` warns when they are missing.
+
+To rebuild everything from scratch: add the zone, run `npm run deploy` once, set the TURN secrets, and connect the repository with the settings above.
+
+There is no `www.doomed-game.xyz`. A redirect from `www` needs a Cloudflare redirect rule, or the Worker in front of every static file, which counts each file as a Worker request against the free plan.
 
 ### TURN relay (for strict networks)
 

@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "dev:worker": "mkdir -p dist && wrangler dev --port 8787",
     "deploy": "node scripts/deploy.mjs",
+    "ci:build": "npm run linter && npm test && npm run build",
+    "ci:deploy": "wrangler deploy --tag \"$(git rev-parse --short HEAD)\"",
     "types:worker": "wrangler types",
     "sprites": "node scripts/build-sprites.mjs",
     "linter": "tsc --noEmit && tsc --noEmit -p worker && eslint .",
