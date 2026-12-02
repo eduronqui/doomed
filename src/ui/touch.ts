@@ -82,6 +82,11 @@ export class TouchControls {
     return state;
   }
 
+  /** Versus has no pause: the same button opens the match menu, so it shows another label. */
+  setButtonLabel(label: string): void {
+    if (this.pauseButton && this.pauseButton.textContent !== label) this.pauseButton.textContent = label;
+  }
+
   showPaused(isPaused: boolean): void {
     const label = isPaused ? 'Resume' : 'Pause';
     if (this.pauseButton && this.pauseButton.textContent !== label) this.pauseButton.textContent = label;

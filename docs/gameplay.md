@@ -604,10 +604,12 @@ Playing online shares your IP address with the host, with the DOOMED server, and
 - Items come back after they are taken: medkits, stimpacks, clips and shells after 15 seconds, the armor after 30, the shotgun after 20, the rotary gun after 30, and the sphere and the grenade launcher after 45.
 - **Grenade launcher** (The Cross only, key 5): one in the center. It gives 4 grenades; picking it up again while you have it gives 4 more. There is no other grenade pickup. A grenade flies over crates and bursts on a wall, on another player, or after 14 tiles. The blast does up to 95 damage in a radius of 2.4 tiles, less at the edge, and not through walls. It also hurts the thrower. A Marine who dies drops nothing, so the launcher is gone until it comes back in the center.
 - **Blowing yourself up** costs 1 frag (never below 0) and gives nobody a frag.
-- Esc opens a menu to keep playing or leave the match. The match does not pause.
+- **No pause in versus.** Esc (or the **Menu** button on a touch screen) opens a menu to keep playing or leave the match. The match goes on while the menu is open.
 - **A guest who leaves** drops out: their Marine goes away, and their frags stay on the score in gray. The match goes on while 2 or more players remain. When only one player remains, that player wins.
 - **When the host leaves**, the match ends for everyone with "CONNECTION LOST".
-- The host runs the match. Keep the host's game window visible: browsers pause hidden tabs, and then the match freezes for every player.
+- **Touch screens** play versus like the episode: the left stick moves, the right stick aims and fires, and a tap on a weapon slot in the side panel selects it. There is no aim help for touch players in versus, so all players hit the same targets.
+- The host runs the match. When the host's tab is hidden, the match goes on for the guests and the host's Marine stands still. A phone that puts the browser fully to sleep (for example, the screen turns off) still stops the match.
+- A guest whose input stops for more than a quarter of a second (a hidden tab, a stall) stands still instead of walking on with the last keys.
 
 **The Pit** (2 players) is point-symmetric, so the starts are fair: open concrete lanes in the middle, grate halls in the north and south, side rooms with cover, crates and lamps. It has a start in each corner. Each side has a shotgun, a rotary gun, an armor, a medkit and stimpacks. It has 2 medkits and 4 stimpacks.
 

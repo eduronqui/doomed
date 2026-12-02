@@ -35,6 +35,8 @@ const FX_TIME: Record<ArenaEffect, number> = { blood: 0.065, puff: 0.065, explos
 
 const HURT_TINT = 0xff9090;
 const OWN_TRACER = 0xfff0a0;
+const INPUT_STALE = 0.25;
+const BACKGROUND_TICK_MS = (SNAPSHOT_EVERY * 1000) / 2;
 const LEFT_COLOR = '#6f6a62';
 const LAYER_GAP = 0.01;
 
@@ -80,6 +82,10 @@ export class ArenaScene extends Phaser.Scene {
   private wheel = 0;
   private slotQueued: number | null = null;
   private remoteInputs: Input[] = [];
+  private inputAt: number[] = [];
+  private touchAim = 0;
+  private ticker: Worker | null = null;
+  private lastTick = 0;
   private outgoing: Input = IDLE_INPUT;
   private pending: ArenaEvent[] = [];
   private sendTimer = 0;
@@ -114,6 +120,7 @@ export class ArenaScene extends Phaser.Scene {
     this.ended = false;
     this.menuOpen = false;
     this.remoteInputs = [];
+    this.inputAt = [];
     this.outgoing = IDLE_INPUT;
 
     this.buildMap();
@@ -141,7 +148,16 @@ export class ArenaScene extends Phaser.Scene {
       link.onMessage = (raw) => (this.role === 'host' ? this.onClientMessage(slot, raw) : this.onHostMessage(raw));
       link.onClose = () => (this.role === 'host' ? this.guestLeft(slot) : this.connectionLost());
     }
+    this.deps.touch.setButtonLabel('Menu');
+    this.deps.touch.showUse(null);
+    const escAction = document.getElementById('esc-action');
+    if (escAction) escAction.textContent = 'menu';
+    const onVisibility = (): void => this.runHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
     this.events.once('shutdown', () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      this.ticker?.terminate();
+      this.ticker = null;
       for (const link of this.links.values()) {
         link.onMessage = () => undefined;
         link.onClose = () => undefined;
@@ -234,20 +250,42 @@ export class ArenaScene extends Phaser.Scene {
     this.keys.M.on('down', () => this.deps.sfx.toggleMute());
     this.keys.N.on('down', () => this.deps.music.toggle());
     this.keys.ESC.on('down', () => this.openMenu());
+    this.deps.hud.onWeaponTap = (slot) => {
+      if (slot === 'next') this.wheel += 1;
+      else this.slotQueued = slot;
+    };
   }
 
+  /** Keyboard and mouse, or the touch sticks: the left stick moves, the right stick aims and fires. On touch the aim follows the right stick, or the walking direction when it is released. */
   private readInput(): Input {
     const k = this.keys;
+    const touch = this.deps.touch;
+    const blocked = this.menuOpen || this.ended || touch.isBlocked;
+    const sticks = touch.isEnabled ? touch.read() : null;
+    const moveX = blocked ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0) || (sticks?.moveX ?? 0);
+    const moveY = blocked ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0) || (sticks?.moveY ?? 0);
+    const me = this.world.players[this.local];
+    let aimX: number;
+    let aimY: number;
+    if (sticks) {
+      if (sticks.isAiming) this.touchAim = sticks.aimAngle;
+      else if (moveX !== 0 || moveY !== 0) this.touchAim = Math.atan2(moveY, moveX);
+      aimX = me.x + Math.cos(this.touchAim);
+      aimY = me.y + Math.sin(this.touchAim);
+    } else {
+      const ptr = this.input.activePointer;
+      const wp = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
+      aimX = wp.x / TILE;
+      aimY = (wp.y + GUN_HEIGHT_PX) / TILE;
+    }
     const ptr = this.input.activePointer;
-    const wp = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
-    const blocked = this.menuOpen || this.ended;
     const input: Input = {
       ...IDLE_INPUT,
-      moveX: blocked ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
-      moveY: blocked ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
-      aimX: wp.x / TILE,
-      aimY: (wp.y + GUN_HEIGHT_PX) / TILE,
-      fire: !blocked && ((this.firing && ptr.leftButtonDown()) || k.SPACE.isDown),
+      moveX,
+      moveY,
+      aimX,
+      aimY,
+      fire: !blocked && ((!sticks && this.firing && ptr.leftButtonDown()) || k.SPACE.isDown || (sticks?.isFiring ?? false)),
       weaponSlot: this.slotQueued,
       cycleWeapon: Math.sign(this.wheel),
     };
@@ -276,6 +314,7 @@ export class ArenaScene extends Phaser.Scene {
     if (!guest || guest.left) return;
     const msg = parseClientMessage(raw, guest);
     if (msg?.t !== 'input') return;
+    this.inputAt[slot] = performance.now() / 1000;
     const prev = this.remoteInputs[slot] ?? IDLE_INPUT;
     this.remoteInputs[slot] = {
       ...msg.input,
@@ -313,6 +352,11 @@ export class ArenaScene extends Phaser.Scene {
     this.links.clear();
   }
 
+  private closeMenu(): void {
+    this.menuOpen = false;
+    this.deps.screens.hide();
+  }
+
   private openMenu(): void {
     if (this.ended || this.menuOpen) return;
     this.menuOpen = true;
@@ -332,27 +376,68 @@ export class ArenaScene extends Phaser.Scene {
 
   // ---------- frame ----------
 
+  /** A guest whose input stops (a hidden tab, a stall) stands still instead of repeating its last keys. */
+  private remoteInput(slot: Slot, now: number): Input {
+    const input = this.remoteInputs[slot] ?? IDLE_INPUT;
+    return now - (this.inputAt[slot] ?? 0) > INPUT_STALE ? { ...IDLE_INPUT, aimX: input.aimX, aimY: input.aimY } : input;
+  }
+
+  /** One host step: run the match and send snapshots. A hidden host skips the sounds and sprites, but keeps the log. */
+  private hostStep(dt: number, own: Input, visible: boolean): void {
+    const now = performance.now() / 1000;
+    this.sendTimer += dt;
+    this.world.update(
+      dt,
+      this.world.players.map((p) => (p.slot === this.local ? own : this.remoteInput(p.slot, now))),
+    );
+    this.remoteInputs = this.remoteInputs.map((input) => ({ ...input, weaponSlot: null, cycleWeapon: 0 }));
+    const events = this.world.drainEvents();
+    for (const e of events) if (visible || e.type === 'message') this.handleEvent(e);
+    this.pending.push(...events);
+    if (this.sendTimer >= SNAPSHOT_EVERY) {
+      this.sendTimer = 0;
+      const batch = this.pending.slice(-MAX_PENDING_EVENTS);
+      this.pending = [];
+      const message = encode({ t: 'snap', snap: this.world.snapshot(batch) });
+      for (const link of this.links.values()) link.send(message);
+    }
+  }
+
+  /** While the host's tab is hidden, a worker tick keeps the match running for the guests. The host's Marine stands still. */
+  private runHidden(hidden: boolean): void {
+    if (this.role !== 'host') return;
+    if (!hidden) {
+      this.ticker?.postMessage(0);
+      return;
+    }
+    if (!this.ticker) {
+      this.ticker = new Worker(new URL('./ticker.worker.ts', import.meta.url), { type: 'module' });
+      this.ticker.onmessage = () => this.hiddenTick();
+    }
+    this.lastTick = performance.now();
+    this.ticker.postMessage(BACKGROUND_TICK_MS);
+  }
+
+  private hiddenTick(): void {
+    if (!document.hidden) return;
+    const now = performance.now();
+    const dt = Math.min((now - this.lastTick) / 1000, 0.1);
+    this.lastTick = now;
+    const me = this.world.players[this.local];
+    this.hostStep(dt, { ...IDLE_INPUT, aimX: me.x + Math.cos(me.angle), aimY: me.y + Math.sin(me.angle) }, false);
+  }
+
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 0.1);
+    if (this.deps.touch.takePause()) {
+      if (this.menuOpen) this.closeMenu();
+      else this.openMenu();
+    }
     const own = this.readInput();
-    this.sendTimer += dt;
     if (this.role === 'host') {
-      this.world.update(
-        dt,
-        this.world.players.map((p) => (p.slot === this.local ? own : (this.remoteInputs[p.slot] ?? IDLE_INPUT))),
-      );
-      this.remoteInputs = this.remoteInputs.map((input) => ({ ...input, weaponSlot: null, cycleWeapon: 0 }));
-      const events = this.world.drainEvents();
-      for (const e of events) this.handleEvent(e);
-      this.pending.push(...events);
-      if (this.sendTimer >= SNAPSHOT_EVERY) {
-        this.sendTimer = 0;
-        const batch = this.pending.slice(-MAX_PENDING_EVENTS);
-        this.pending = [];
-        const message = encode({ t: 'snap', snap: this.world.snapshot(batch) });
-        for (const link of this.links.values()) link.send(message);
-      }
+      if (!document.hidden) this.hostStep(dt, own, true);
     } else {
+      this.sendTimer += dt;
       this.outgoing = {
         ...own,
         weaponSlot: own.weaponSlot ?? this.outgoing.weaponSlot,
