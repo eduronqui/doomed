@@ -1,0 +1,23 @@
+src/render/GameScene.ts
+  s_2a8c7c78ee9362::t_2689a0f6f92db7 20,149,201,667-674,678-682
+src/render/input.ts
+  s_2a8c7c78ee9362::t_72fbde1bc3e0db 1-52
+tests/input.test.ts
+  s_2a8c7c78ee9362::t_7fe951c52bd4a8 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "43940c777d3828bac5e3ad1bac010509fb12cccd",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
