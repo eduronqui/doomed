@@ -1,7 +1,7 @@
 import { WEAPON_ORDER, type WeaponId } from '../weapons';
 import type { SoundId } from '../sim/defs';
-import type { ArenaEvent, ArenaSnapshot, PlayerState } from '../sim/arena';
-import { MAX_PLAYERS, MIN_PLAYERS, isSlot } from '../sim/players';
+import { isFragLimit, type ArenaEvent, type ArenaSnapshot, type FragLimit, type PlayerState } from '../sim/arena';
+import { HOST_SLOT, MAX_PLAYERS, MIN_PLAYERS, isSlot } from '../sim/players';
 import type { Input } from '../sim/world';
 
 export const NAME_MAX = 12;
@@ -25,7 +25,10 @@ const SOUNDS: ReadonlySet<SoundId> = new Set<SoundId>([
 ]);
 
 export type ClientMessage = { t: 'hello'; name: string } | { t: 'input'; input: Input };
-export type HostMessage = { t: 'start'; names: string[] } | { t: 'snap'; snap: ArenaSnapshot };
+export type HostMessage =
+  | { t: 'lobby'; names: string[]; fragLimit: FragLimit }
+  | { t: 'start'; names: string[]; slot: number; fragLimit: FragLimit }
+  | { t: 'snap'; snap: ArenaSnapshot };
 
 function cleanName(raw: unknown): string {
   if (typeof raw !== 'string') return '';
@@ -40,6 +43,17 @@ export function isValidName(raw: unknown): boolean {
 export function sanitizeName(raw: unknown): string {
   const name = cleanName(raw);
   return name.length > 0 ? name : DEFAULT_NAME;
+}
+
+/** Adds a number to a name that is already taken, for example "Edu 2", and keeps it inside NAME_MAX. */
+export function uniqueName(name: string, taken: readonly string[]): string {
+  const used = new Set(taken.map((n) => n.toLowerCase()));
+  if (!used.has(name.toLowerCase())) return name;
+  for (let n = 2; ; n++) {
+    const suffix = ` ${n}`;
+    const candidate = [...name].slice(0, NAME_MAX - suffix.length).join('').trimEnd() + suffix;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
 }
 
 function parseObject(raw: unknown, max: number): Record<string, unknown> | null {
@@ -137,9 +151,14 @@ function parseEvent(v: unknown, playerCount: number): ArenaEvent | null {
 export function parseHostMessage(raw: unknown, itemCount: number, playerCount: number): HostMessage | null {
   const m = parseObject(raw, HOST_MESSAGE_MAX);
   if (!m) return null;
+  if (m.t === 'lobby') {
+    if (!Array.isArray(m.names) || m.names.length < 1 || m.names.length > MAX_PLAYERS || !isFragLimit(m.fragLimit)) return null;
+    return { t: 'lobby', names: m.names.map(sanitizeName), fragLimit: m.fragLimit };
+  }
   if (m.t === 'start') {
     if (!Array.isArray(m.names) || m.names.length < MIN_PLAYERS || m.names.length > MAX_PLAYERS) return null;
-    return { t: 'start', names: m.names.map(sanitizeName) };
+    if (!isSlot(m.slot, m.names.length) || m.slot === HOST_SLOT || !isFragLimit(m.fragLimit)) return null;
+    return { t: 'start', names: m.names.map(sanitizeName), slot: m.slot, fragLimit: m.fragLimit };
   }
   if (m.t !== 'snap' || typeof m.snap !== 'object' || m.snap === null) return null;
   const s = m.snap as Record<string, unknown>;

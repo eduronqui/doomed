@@ -275,7 +275,7 @@ export class GameScene extends Phaser.Scene {
           this.restart(savedDifficulty, save.level, save.carry);
         },
         showTitle,
-        this.deps.flags.versus ? () => void import('./versus').then((versus) => versus.openVersus(this, this.deps)) : null,
+        this.deps.flags.versus ? { maxPlayers: this.deps.flags.maxPlayers, open: () => void import('./versus').then((versus) => versus.openVersus(this, this.deps)) } : null,
       );
     }
   }

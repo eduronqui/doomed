@@ -1,5 +1,5 @@
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 2;
+export const MAX_PLAYERS = 4;
 
 export const TEAMS = [
   { id: 'green', tint: 0x6fa056, color: '#30d030' },

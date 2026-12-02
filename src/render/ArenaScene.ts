@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ARENA } from '../levels/arena';
-import { ArenaWorld, type ArenaEvent, type ArenaPlayer } from '../sim/arena';
+import { ArenaWorld, type ArenaEvent, type ArenaPlayer, type FragLimit } from '../sim/arena';
 import { HOST_SLOT, teamOf, type Slot } from '../sim/players';
 import { IDLE_INPUT, type Input } from '../sim/world';
 import { dist } from '../sim/types';
@@ -14,11 +14,14 @@ import { Lighting, type Light } from './lighting';
 
 export type Role = 'host' | 'guest';
 
+/** The host holds one link per guest slot. A guest holds one link, under the host's slot. */
 export interface ArenaInit {
   deps: GameDeps;
-  link: Link;
   role: Role;
   names: string[];
+  local: Slot;
+  fragLimit: FragLimit;
+  links: ReadonlyMap<Slot, Link>;
 }
 
 const SNAPSHOT_EVERY = 0.05;
@@ -27,12 +30,12 @@ const MAX_PENDING_EVENTS = 200;
 const RATE_WINDOW = 1;
 const RATE_SOFT = 120;
 const RATE_HARD = 600;
-const GUEST_SLOT: Slot = 1;
 const FX_FRAMES = 3;
 const FX_TIME = 0.065;
 
 const HURT_TINT = 0xff9090;
 const OWN_TRACER = 0xfff0a0;
+const LEFT_COLOR = '#6f6a62';
 const LAYER_GAP = 0.01;
 
 interface MarineView {
@@ -57,9 +60,10 @@ export function scoreLine(players: readonly { name: string; frags: number }[]): 
 
 export class ArenaScene extends Phaser.Scene {
   private deps!: GameDeps;
-  private link!: Link;
+  private links = new Map<Slot, Link>();
   private role: Role = 'host';
   private names: string[] = [];
+  private fragLimit!: FragLimit;
   private world!: ArenaWorld;
   private local: Slot = HOST_SLOT;
   private views: MarineView[] = [];
@@ -77,7 +81,7 @@ export class ArenaScene extends Phaser.Scene {
   private outgoing: Input = IDLE_INPUT;
   private pending: ArenaEvent[] = [];
   private sendTimer = 0;
-  private rate = { window: 0, count: 0 };
+  private rates = new Map<Slot, { window: number; count: number }>();
   private ended = false;
   private menuOpen = false;
 
@@ -87,14 +91,16 @@ export class ArenaScene extends Phaser.Scene {
 
   init(data: ArenaInit): void {
     this.deps = data.deps;
-    this.link = data.link;
+    this.links = new Map(data.links);
     this.role = data.role;
     this.names = data.names;
-    this.local = data.role === 'host' ? HOST_SLOT : GUEST_SLOT;
+    this.fragLimit = data.fragLimit;
+    this.local = data.local;
   }
 
   create(): void {
-    this.world = new ArenaWorld(ARENA.load(), this.names, (Date.now() & 0xffff) + 1);
+    this.world = new ArenaWorld(ARENA.load(), this.names, (Date.now() & 0xffff) + 1, this.fragLimit);
+    this.rates = new Map();
     this.views = [];
     this.itemViews = [];
     this.fx = [];
@@ -124,14 +130,18 @@ export class ArenaScene extends Phaser.Scene {
     this.deps.hud.setTip(null, null);
     this.updateScore();
     this.deps.music.play(ARENA.music);
-    this.deps.hud.message(`${this.names.map((n, slot) => `${n} (${teamOf(slot).id})`).join(' vs ')}. First to ${this.world.fragLimit} frags wins.`, 'info', 0);
+    this.deps.hud.message(`${this.names.map((n, slot) => `${n} (${teamOf(slot).id})`).join(', ')}. First to ${this.world.fragLimit} frags wins.`, 'info', 0);
 
     if (import.meta.env.DEV) (window as unknown as { __arena: unknown }).__arena = { world: this.world, scene: this };
-    this.link.onMessage = (raw) => (this.role === 'host' ? this.onClientMessage(raw) : this.onHostMessage(raw));
-    this.link.onClose = () => this.connectionLost();
+    for (const [slot, link] of this.links) {
+      link.onMessage = (raw) => (this.role === 'host' ? this.onClientMessage(slot, raw) : this.onHostMessage(raw));
+      link.onClose = () => (this.role === 'host' ? this.guestLeft(slot) : this.connectionLost());
+    }
     this.events.once('shutdown', () => {
-      this.link.onMessage = () => undefined;
-      this.link.onClose = () => undefined;
+      for (const link of this.links.values()) {
+        link.onMessage = () => undefined;
+        link.onClose = () => undefined;
+      }
     });
   }
 
@@ -243,20 +253,26 @@ export class ArenaScene extends Phaser.Scene {
 
   // ---------- network ----------
 
-  private onClientMessage(raw: string): void {
+  /** Each guest has its own message budget. A guest who floods loses only its own link. */
+  private onClientMessage(slot: Slot, raw: string): void {
     const now = this.time.now / 1000;
-    if (now - this.rate.window > RATE_WINDOW) this.rate = { window: now, count: 0 };
-    this.rate.count++;
-    if (this.rate.count > RATE_HARD) {
-      this.link.close();
+    let rate = this.rates.get(slot);
+    if (!rate || now - rate.window > RATE_WINDOW) {
+      rate = { window: now, count: 0 };
+      this.rates.set(slot, rate);
+    }
+    rate.count++;
+    if (rate.count > RATE_HARD) {
+      this.links.get(slot)?.close();
       return;
     }
-    if (this.rate.count > RATE_SOFT) return;
-    const guest = this.world.players[GUEST_SLOT];
+    if (rate.count > RATE_SOFT) return;
+    const guest = this.world.players[slot];
+    if (!guest || guest.left) return;
     const msg = parseClientMessage(raw, guest);
     if (msg?.t !== 'input') return;
-    const prev = this.remoteInputs[GUEST_SLOT] ?? IDLE_INPUT;
-    this.remoteInputs[GUEST_SLOT] = {
+    const prev = this.remoteInputs[slot] ?? IDLE_INPUT;
+    this.remoteInputs[slot] = {
       ...msg.input,
       weaponSlot: msg.input.weaponSlot ?? prev.weaponSlot,
       cycleWeapon: msg.input.cycleWeapon || prev.cycleWeapon,
@@ -270,12 +286,26 @@ export class ArenaScene extends Phaser.Scene {
     for (const e of msg.snap.events) this.handleEvent(e);
   }
 
+  private guestLeft(slot: Slot): void {
+    this.links.delete(slot);
+    this.remoteInputs[slot] = IDLE_INPUT;
+    this.world.removePlayer(slot);
+  }
+
   private connectionLost(): void {
     if (this.ended) return;
     this.ended = true;
     this.deps.hud.setRespawn(null);
     this.deps.music.stop();
-    this.deps.screens.notice('CONNECTION LOST', 'The other player left or the link dropped.', 'Back to title', () => window.location.reload());
+    this.deps.screens.notice('CONNECTION LOST', 'The host left or the link dropped.', 'Back to title', () => window.location.reload());
+  }
+
+  private closeLinks(): void {
+    for (const link of this.links.values()) {
+      link.onClose = () => undefined;
+      link.close();
+    }
+    this.links.clear();
   }
 
   private openMenu(): void {
@@ -285,10 +315,10 @@ export class ArenaScene extends Phaser.Scene {
       { name: 'Keep playing', blurb: 'Back to the fight.', action: () => (this.menuOpen = false) },
       {
         name: 'Leave the match',
-        blurb: 'Closes the connection for both players.',
+        blurb: this.role === 'host' ? 'Ends the match for every player.' : 'The other players play on without you.',
         action: () => {
           this.ended = true;
-          this.link.close();
+          this.closeLinks();
           window.location.reload();
         },
       },
@@ -314,7 +344,8 @@ export class ArenaScene extends Phaser.Scene {
         this.sendTimer = 0;
         const batch = this.pending.slice(-MAX_PENDING_EVENTS);
         this.pending = [];
-        this.link.send(encode({ t: 'snap', snap: this.world.snapshot(batch) }));
+        const message = encode({ t: 'snap', snap: this.world.snapshot(batch) });
+        for (const link of this.links.values()) link.send(message);
       }
     } else {
       this.outgoing = {
@@ -324,7 +355,7 @@ export class ArenaScene extends Phaser.Scene {
       };
       if (this.sendTimer >= INPUT_EVERY) {
         this.sendTimer = 0;
-        this.link.send(encode({ t: 'input', input: this.outgoing }));
+        this.links.get(HOST_SLOT)?.send(encode({ t: 'input', input: this.outgoing }));
         this.outgoing = IDLE_INPUT;
       }
     }
@@ -354,7 +385,7 @@ export class ArenaScene extends Phaser.Scene {
   private updateScore(): void {
     const players = this.world.players;
     this.deps.hud.setTitle(scoreLine(players));
-    this.deps.hud.setScore(players.map((p) => ({ name: p.name, frags: p.frags, color: teamOf(p.slot).color })));
+    this.deps.hud.setScore(players.map((p) => ({ name: p.name, frags: p.frags, color: p.left ? LEFT_COLOR : teamOf(p.slot).color })));
     const me = this.world.players[this.local];
     this.deps.hud.setRespawn(!me.alive && !this.ended && this.world.status !== 'over' ? Math.max(1, Math.ceil(me.respawn)) : null);
   }
@@ -366,7 +397,7 @@ export class ArenaScene extends Phaser.Scene {
     const winner = this.world.winner === null ? null : this.world.players[this.world.winner];
     const title = winner ? `${winner.name.toUpperCase()} WINS` : 'MATCH OVER';
     this.deps.screens.notice(title, scoreLine(this.world.players), 'Back to title', () => {
-      this.link.close();
+      this.closeLinks();
       window.location.reload();
     });
   }

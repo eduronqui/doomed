@@ -5,16 +5,44 @@ import { formatTime } from './hud';
 import { drawLogo } from './logo';
 import { NAME_MAX, isValidName } from '../net/protocol';
 import { ROOM_CODE_LENGTH, cleanCode } from '../net/signal';
+import type { LobbyView } from '../net/lobby';
+import { FRAG_LIMITS, type FragLimit } from '../sim/arena';
+import { teamOf } from '../sim/players';
 
 type Pick = (d: Difficulty) => void;
 
+export interface LobbyEvents {
+  onLobby(view: LobbyView, canStart: boolean): void;
+  onFail(message: string): void;
+  onRoomClosed(): void;
+}
+
 export interface VersusApi {
-  host(name: string, onFail: (message: string) => void): Promise<string>;
-  join(name: string, code: string, onFail: (message: string) => void): Promise<void>;
+  maxPlayers: number;
+  host(name: string, events: LobbyEvents): Promise<string>;
+  setFragLimit(limit: FragLimit): void;
+  start(): void;
+  join(name: string, code: string, events: LobbyEvents): Promise<void>;
   back(): void;
 }
 
-const PRIVACY = 'Playing online shares your IP address with the other player, with the DOOMED server that sets up the match, and with a public STUN server (Cloudflare) that helps the two browsers find each other. Only give your code to people you trust.';
+const PRIVACY =
+  'Playing online shares your IP address with the host of the match, with the DOOMED server that sets up the match, and with a public STUN server (Cloudflare) that helps the browsers find each other. The host sees the address of every player. Only give your code to people you trust.';
+
+function nextFragLimit(limit: FragLimit): FragLimit {
+  return FRAG_LIMITS[(FRAG_LIMITS.indexOf(limit) + 1) % FRAG_LIMITS.length];
+}
+
+function playerList(names: readonly string[], maxPlayers: number): HTMLElement {
+  const list = el('ol', undefined, 'lobby-players');
+  names.forEach((name, slot) => {
+    const item = el('li', name);
+    item.style.color = teamOf(slot).color;
+    list.append(item);
+  });
+  for (let slot = names.length; slot < maxPlayers; slot++) list.append(el('li', 'Open', 'lobby-open'));
+  return list;
+}
 
 interface Counter {
   label: string;
@@ -185,11 +213,12 @@ export class Screens {
     input.addEventListener('input', () => (status.textContent = ''));
     const box = el('div', undefined, 'picker');
     box.append(
-      this.choice('Host a match', 'Get a code to give to the other player.', 'diff current', named((a, n) => this.versusHost(a, n)), true),
+      this.choice('Host a match', 'Get a code to give to the other players.', 'diff current', named((a, n) => this.versusHost(a, n)), true),
       this.choice('Join a match', 'Type the code the host gave you.', 'diff', named((a, n) => this.versusJoin(a, n)), true),
       this.choice('Back', 'Return to the menu.', 'diff', api.back),
     );
-    this.show([el('h1', 'VERSUS'), el('p', 'Two Marines, one arena. The host plays green, the guest plays blue.'), el('div', `Name (up to ${NAME_MAX} characters)`, 'picker-title'), input, status, box, el('p', PRIVACY, 'lobby-note')], null);
+    const intro = api.maxPlayers > 2 ? `Up to ${api.maxPlayers} Marines in one arena. Each player has a color.` : 'Two Marines, one arena. The host plays green, the guest plays blue.';
+    this.show([el('h1', 'VERSUS'), el('p', intro), el('div', `Name (up to ${NAME_MAX} characters)`, 'picker-title'), input, status, box, el('p', PRIVACY, 'lobby-note')], null);
     input.focus();
   }
 
@@ -198,35 +227,67 @@ export class Screens {
   }
 
   private versusHost(api: VersusApi, name: string): void {
-    const status = el('p', 'Opening a room...', 'lobby-status');
+    let current = el('p', 'Opening a room...', 'lobby-status');
     const back = el('div', undefined, 'picker');
     back.append(this.choice('Back', 'Close the room and return.', 'diff current', api.back));
-    this.show([el('h1', 'HOST'), status, back], null);
-    const fail = (message: string): void => {
-      if (this.root.contains(status)) this.versusFailed(api, name, 'HOST', message);
-    };
-    api.host(name, fail).then((code) => {
-      if (!this.root.contains(status)) return;
-      const shown = el('div', code, 'lobby-room');
+    this.show([el('h1', 'HOST'), current, back], null);
+    const onScreen = (): boolean => this.root.contains(current);
+    let code = '';
+    let view: LobbyView | null = null;
+    let canStart = false;
+    let roomOpen = true;
+    let note = '';
+    const render = (): void => {
+      if (!view) return;
+      const status = el('p', note || (canStart ? 'Press Start when every player is here.' : 'Waiting for players... Give them the code.'), 'lobby-status');
       const box = el('div', undefined, 'picker');
+      const limit = view.fragLimit;
       box.append(
         this.choice(
           'Copy the code',
-          'Give it to the other player by chat or voice.',
+          'Give it to the other players by chat or voice.',
           'diff',
           () => {
             navigator.clipboard?.writeText(code).then(
-              () => (status.textContent = 'Code copied. Waiting for the other player...'),
-              () => (status.textContent = 'Copy the code by hand. Waiting for the other player...'),
+              () => ((note = 'Code copied.'), render()),
+              () => ((note = 'Copy the code by hand.'), render()),
             );
           },
           true,
         ),
-        this.choice('Back', 'Close the room and return.', 'diff current', api.back),
+        this.choice(`First to ${limit} frags`, 'Press to change the frag limit.', 'diff', () => api.setFragLimit(nextFragLimit(limit)), true),
+        this.choice('Start', canStart ? 'Start the match with these players.' : 'Needs at least one other player.', canStart ? 'diff current' : 'diff', () => (canStart ? api.start() : undefined), true),
+        this.choice('Back', 'Close the room and return.', 'diff', api.back),
       );
-      status.textContent = 'Waiting for the other player... The match starts when they join.';
-      this.show([el('h1', 'HOST'), el('div', 'Your room code', 'picker-title'), shown, status, box], null);
-    }, (e: unknown) => fail(e instanceof Error ? e.message : 'Could not open a room.'));
+      const parts = [el('h1', 'HOST'), el('div', roomOpen ? 'Your room code' : 'Room closed. Nobody else can join.', 'picker-title')];
+      if (roomOpen) parts.push(el('div', code, 'lobby-room'));
+      current = status;
+      this.show([...parts, playerList(view.names, api.maxPlayers), status, box], null);
+    };
+    const events: LobbyEvents = {
+      onLobby: (next, start) => {
+        if (!onScreen()) return;
+        view = next;
+        canStart = start;
+        note = '';
+        render();
+      },
+      onFail: (message) => {
+        if (onScreen()) this.versusFailed(api, name, 'HOST', message);
+      },
+      onRoomClosed: () => {
+        if (!onScreen() || !view) return;
+        roomOpen = false;
+        render();
+      },
+    };
+    api.host(name, events).then(
+      (opened) => {
+        code = opened;
+        if (onScreen()) render();
+      },
+      (e: unknown) => events.onFail(e instanceof Error ? e.message : 'Could not open a room.'),
+    );
   }
 
   private versusJoin(api: VersusApi, name: string): void {
@@ -237,27 +298,38 @@ export class Screens {
     input.autocomplete = 'off';
     input.autocapitalize = 'characters';
     input.spellcheck = false;
-    const status = el('p', `Type the ${ROOM_CODE_LENGTH}-letter code the host gave you.`, 'lobby-status');
-    const fail = (message: string): void => {
-      if (this.root.contains(status)) this.versusFailed(api, name, 'JOIN', message);
+    let current = el('p', `Type the ${ROOM_CODE_LENGTH}-letter code the host gave you.`, 'lobby-status');
+    const onScreen = (): boolean => this.root.contains(current);
+    const events: LobbyEvents = {
+      onLobby: (view) => {
+        if (!onScreen()) return;
+        current = el('p', 'Waiting for the host to start the match...', 'lobby-status');
+        const box = el('div', undefined, 'picker');
+        box.append(this.choice('Back', 'Leave the room and return.', 'diff current', api.back));
+        this.show([el('h1', 'JOIN'), el('div', `First to ${view.fragLimit} frags`, 'picker-title'), playerList(view.names, api.maxPlayers), current, box], null);
+      },
+      onFail: (message) => {
+        if (onScreen()) this.versusFailed(api, name, 'JOIN', message);
+      },
+      onRoomClosed: () => undefined,
     };
     let busy = false;
     const join = (): void => {
       const code = cleanCode(input.value);
       if (!code) {
-        status.textContent = `The code has ${ROOM_CODE_LENGTH} letters.`;
+        current.textContent = `The code has ${ROOM_CODE_LENGTH} letters.`;
         return;
       }
       if (busy) return;
       busy = true;
-      status.textContent = 'Joining the room...';
-      api.join(name, code, fail).then(
+      current.textContent = 'Joining the room...';
+      api.join(name, code, events).then(
         () => {
-          if (this.root.contains(status)) status.textContent = 'Connecting to the host...';
+          if (onScreen()) current.textContent = 'Connecting to the host...';
         },
         (e: unknown) => {
           busy = false;
-          if (this.root.contains(status)) status.textContent = e instanceof Error ? e.message : 'Could not join the room.';
+          if (onScreen()) current.textContent = e instanceof Error ? e.message : 'Could not join the room.';
         },
       );
     };
@@ -267,11 +339,11 @@ export class Screens {
     });
     const box = el('div', undefined, 'picker');
     box.append(this.choice('Join', 'Connect to the host.', 'diff current', join, true), this.choice('Back', 'Return.', 'diff', api.back));
-    this.show([el('h1', 'JOIN'), el('div', 'Room code', 'picker-title'), input, box, status], null);
+    this.show([el('h1', 'JOIN'), el('div', 'Room code', 'picker-title'), input, box, current], null);
     input.focus();
   }
 
-  mainMenu(save: { blurb: string } | null, onContinue: () => void, onNew: () => void, onVersus: (() => void) | null): void {
+  mainMenu(save: { blurb: string } | null, onContinue: () => void, onNew: () => void, versus: { maxPlayers: number; open: () => void } | null): void {
     const logo = drawLogo();
     logo.className = 'logo';
     logo.setAttribute('role', 'img');
@@ -279,7 +351,7 @@ export class Screens {
     const box = el('div', undefined, 'picker');
     if (save) box.append(this.choice('Continue', save.blurb, 'diff current', onContinue));
     box.append(this.choice('New game', save ? 'Replaces your saved game when the level starts.' : 'Start the episode.', save ? 'diff' : 'diff current', onNew));
-    if (onVersus) box.append(this.choice('Versus', 'Two players online. First to 10 frags wins.', 'diff', onVersus));
+    if (versus) box.append(this.choice('Versus', versus.maxPlayers > 2 ? `Up to ${versus.maxPlayers} players online. First to the frag limit wins.` : 'Two players online. First to the frag limit wins.', 'diff', versus.open));
     this.show([logo, box], null);
   }
 
