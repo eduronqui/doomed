@@ -237,7 +237,7 @@ The game and the signaling server deploy together as one Worker (free plan).
    - builds `dist/` and runs `wrangler deploy`, tagged with the short SHA of the last commit.
 
    The first deploy creates the Room Durable Object.
-2. The game is live at `https://doomed.<your-subdomain>.workers.dev`.
+2. The game is live at `https://doomed.<your-subdomain>.workers.dev`. The credits line in the side panel shows the deployed commit, the same as the deploy tag, with a link to it on GitHub. A build with uncommitted changes shows `<sha>-dirty` without a link, and `npm run dev` shows `dev`.
 
 To deploy on every push instead, connect the repository in the Cloudflare dashboard (Workers and Pages, Import a repository) with the build command `npm run build` and the deploy command `npx wrangler deploy`.
 

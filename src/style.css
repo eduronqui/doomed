@@ -279,14 +279,25 @@ body {
   overflow-y: auto;
 }
 
-#credits {
-  margin-top: auto;
+#footer {
+  margin: auto 0 0;
   padding: 4px 0 2px;
   text-align: center;
   font-size: 10px;
   color: var(--muted);
+}
+
+#credits,
+#build {
+  color: var(--muted);
   text-decoration: none;
   opacity: 0.7;
+}
+
+#build {
+  display: block;
+  width: fit-content;
+  margin: 1px auto 0;
 }
 
 #credits .heart {
@@ -295,7 +306,9 @@ body {
 }
 
 #credits:hover,
-#credits:focus-visible {
+#credits:focus-visible,
+a#build:hover,
+a#build:focus-visible {
   color: var(--gold);
   opacity: 1;
 }
@@ -924,7 +937,7 @@ html.touch #panel .wslot {
 html.touch #panel h2,
 html.touch #panel .help,
 html.touch .inv .txt,
-html.touch #credits,
+html.touch #footer,
 html.touch #ammo-list {
   display: none;
 }
