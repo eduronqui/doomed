@@ -3,6 +3,7 @@ import { SIGNAL_ERROR_TEXT, encodeSignal, parseServerSignal, type IceServer, typ
 const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 const CONNECT_TIMEOUT_MS = 20000;
 const SIGNAL_LINGER_MS = 3000;
+export const DROP_GRACE_MS = 4000;
 const NO_CONNECTION = 'Could not connect to the other player. A strict network can block direct connections.';
 const PEER_LEFT: Record<SignalRole, string> = { host: 'The other player could not connect, or left.', guest: 'The host left.' };
 
@@ -34,6 +35,8 @@ export class PeerLink implements Link {
   private opened = false;
   private queue: Promise<void> = Promise.resolve();
   private timer: number | undefined;
+  private dropTimer: number | undefined;
+  private readonly onPageHide = (): void => this.close();
   private waiting: Waiting | null = null;
   private readonly ready: Promise<string>;
 
@@ -43,9 +46,8 @@ export class PeerLink implements Link {
     private readonly ws: WebSocket,
   ) {
     this.ready = new Promise<string>((resolve, reject) => (this.waiting = { resolve, reject }));
-    pc.addEventListener('connectionstatechange', () => {
-      if (pc.connectionState === 'failed') this.fail(NO_CONNECTION);
-    });
+    pc.addEventListener('connectionstatechange', () => this.onConnectionState());
+    window.addEventListener('pagehide', this.onPageHide);
     pc.addEventListener('icecandidate', (e) => {
       const c = e.candidate;
       if (c?.candidate) this.signal({ kind: 'ice', candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex });
@@ -80,6 +82,8 @@ export class PeerLink implements Link {
     if (this.closed) return;
     this.closed = true;
     window.clearTimeout(this.timer);
+    window.clearTimeout(this.dropTimer);
+    window.removeEventListener('pagehide', this.onPageHide);
     this.waiting?.reject(new Error(SIGNAL_ERROR_TEXT.unreachable));
     this.waiting = null;
     this.channel?.close();
@@ -95,6 +99,17 @@ export class PeerLink implements Link {
     if (waiting) waiting.reject(new Error(message));
     else this.onFail(message);
     this.close();
+  }
+
+  private onConnectionState(): void {
+    const state = this.pc.connectionState;
+    if (!this.opened) {
+      if (state === 'failed') this.fail(NO_CONNECTION);
+      return;
+    }
+    window.clearTimeout(this.dropTimer);
+    if (state === 'failed' || state === 'closed') this.close();
+    else if (state === 'disconnected') this.dropTimer = window.setTimeout(() => this.close(), DROP_GRACE_MS);
   }
 
   private useServers(servers: IceServer[]): void {
