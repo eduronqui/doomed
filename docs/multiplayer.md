@@ -14,6 +14,7 @@ Plans and design notes for multiplayer. The rules of the built versus mode are i
 | Frag count on screen and respawn countdown | Built |
 | Player count in one place (`src/sim/players.ts`); the rules work for any number of players | Built |
 | Runtime flag: the Worker variable `VERSUS` closes the signaling routes and hides the menu entry when off ([README](../README.md#versus-on-or-off-versus-flag)) | Built |
+| Runtime player limit: the Worker variable `MAX_PLAYERS`, capped by the code limit in `src/sim/players.ts` | Built (the code limit is still 2) |
 | [More players in versus (up to 4)](#more-players-in-versus-up-to-4) | Planned, next |
 | [Host migration](#host-migration): a guest becomes the host when the host leaves | Planned, after 4 players |
 | [Merge into main](#merging-versus-into-main): Cloudflare hosting for main, one Marine look everywhere | Planned |
@@ -30,6 +31,7 @@ Goal: 3 or 4 players in one versus match, free-for-all, with the same host-autho
 - **Free-for-all.** Every player scores for themselves. The first player to reach the frag limit wins.
 - **Frag limit set by the host:** 2, 4, 6, 8 or 10, chosen in the lobby. The default is 10, the same as today.
 - **Up to 4 players** in a room: the host and up to 3 guests.
+- **Controlled rollout.** The code limit `MAX_PLAYERS` in `src/sim/players.ts` goes to 4 when the code is ready. The Worker variable `MAX_PLAYERS` (default 2) sets the live limit, so the new code can ship while rooms still hold 2 players. The room already counts guests against this limit (`admit`), and the lobby reads it from `/api/flags`.
 - **No joining a match that has started.** Players join in the lobby. The host presses Start.
 - **A player who leaves** drops out. The match goes on while at least 2 players remain. With 1 player left, that player wins.
 

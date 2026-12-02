@@ -1,7 +1,7 @@
 import { FLAGS_PATH, parseFlags, type Flags } from './signal';
 
 export const FLAGS_TIMEOUT_MS = 3000;
-const OFF: Flags = { versus: false };
+const OFF: Flags = parseFlags(null);
 
 export async function loadFlags(fetchFn: typeof fetch, timeoutMs = FLAGS_TIMEOUT_MS): Promise<Flags> {
   try {

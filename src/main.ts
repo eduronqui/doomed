@@ -48,8 +48,8 @@ class BootScene extends Phaser.Scene {
       bindCollapse(document.getElementById('console')!, document.getElementById('console-toggle')!, 'doomed.logCollapsed', true);
       mountInstallHint();
     }
-    void flags.then(({ versus }) => {
-      const deps: GameDeps = { sfx, music: new Music(sfx), hud: new Hud(canvases), screens: new Screens(sfx), touch, versus };
+    void flags.then((loaded) => {
+      const deps: GameDeps = { sfx, music: new Music(sfx), hud: new Hud(canvases), screens: new Screens(sfx), touch, flags: loaded };
       this.scene.start('game', { deps });
     });
   }

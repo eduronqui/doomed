@@ -18,6 +18,7 @@ import { TILE, WALL_HEIGHT } from './art/tiles';
 import { Lighting, type Light } from './lighting';
 import { parseDevParams } from './devParams';
 import { ControlMixer } from './input';
+import type { Flags } from '../net/signal';
 import type { TouchControls } from '../ui/touch';
 import { RAISE, drawLowShadows, drawRaisedRow, rowHasHeight } from './heights';
 import { ATLAS, FLOOR_VARIANTS, WALL_VARIANTS, key } from './atlas';
@@ -44,7 +45,7 @@ export interface GameDeps {
   hud: Hud;
   screens: Screens;
   touch: TouchControls;
-  versus: boolean;
+  flags: Flags;
 }
 
 interface Fx {
@@ -274,7 +275,7 @@ export class GameScene extends Phaser.Scene {
           this.restart(savedDifficulty, save.level, save.carry);
         },
         showTitle,
-        this.deps.versus ? () => void import('./versus').then((versus) => versus.openVersus(this, this.deps)) : null,
+        this.deps.flags.versus ? () => void import('./versus').then((versus) => versus.openVersus(this, this.deps)) : null,
       );
     }
   }

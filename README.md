@@ -260,9 +260,9 @@ Everything about the Worker is in `wrangler.jsonc`: the name, the static assets,
 1. The `doomed-game.xyz` zone on Cloudflare (nameservers at the registrar point to Cloudflare).
 2. The Workers Builds connection and the settings in the table above.
 3. The TURN secrets (see below). They stay on the Worker across deploys; `npm run deploy` warns when they are missing.
-4. The [`VERSUS` variable](#versus-on-or-off-versus-flag). It stays on the Worker across deploys (`keep_vars`). Without it, versus is off.
+4. The [`VERSUS` and `MAX_PLAYERS` variables](#versus-on-or-off-versus-flag). They stay on the Worker across deploys (`keep_vars`). Without them, versus is off and a room holds 2 players.
 
-To rebuild everything from scratch: add the zone, run `npm run deploy` once, set the TURN secrets and `VERSUS`, and connect the repository with the settings above.
+To rebuild everything from scratch: add the zone, run `npm run deploy` once, set the TURN secrets, `VERSUS` and `MAX_PLAYERS`, and connect the repository with the settings above.
 
 There is no `www.doomed-game.xyz`. A redirect from `www` needs a Cloudflare redirect rule, or the Worker in front of every static file, which counts each file as a Worker request against the free plan.
 
@@ -278,6 +278,8 @@ One value controls two layers:
 - **Menu:** at start, the page asks `GET /api/flags` and shows the Versus entry only for `{ "versus": true }`. If the request fails or takes more than 3 seconds, the menu has no Versus entry. The menu is only for convenience; the Worker is the lock.
 
 Only `true` (type JSON) or `true` (type Text) turns versus on. A missing variable, `false`, `TRUE` or a typo keeps it off, so a new setup starts with versus off.
+
+**Player limit (`MAX_PLAYERS`):** a second Worker variable, set the same way (type Text, a whole number). It sets how many players a room accepts, host included. It can never go above `MAX_PLAYERS` in `src/sim/players.ts`, the most the code supports, so a value that is too high is capped. A missing or invalid value gives 2. The room refuses a guest over the limit as `full`, and `/api/flags` reports the limit as `maxPlayers`. With this, new code for more players can ship while the live limit stays at 2, and you raise it when you are ready.
 
 **Local:** `npm run dev:worker` has no `VERSUS` either. Add `VERSUS=true` to `.dev.vars` (not committed) to see versus with `npm run dev`. The `?versus=host` and `?versus=join` dev test between two tabs does not use the Worker, so it works without the variable.
 

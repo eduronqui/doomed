@@ -1,3 +1,5 @@
+import { MAX_PLAYERS, MIN_PLAYERS } from '../sim/players';
+
 export const ROOM_CODE_LENGTH = 6;
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const SIGNAL_MESSAGE_MAX = 16 * 1024;
@@ -47,10 +49,10 @@ export function cleanCode(raw: unknown): string | null {
   return CODE_PATTERN.test(code) ? code : null;
 }
 
-export function admit(role: SignalRole, present: readonly SignalRole[]): 'ok' | 'taken' | 'not-found' | 'full' {
+export function admit(role: SignalRole, present: readonly SignalRole[], maxPlayers = MIN_PLAYERS): 'ok' | 'taken' | 'not-found' | 'full' {
   if (role === 'host') return present.includes('host') ? 'taken' : 'ok';
   if (!present.includes('host')) return 'not-found';
-  return present.includes('guest') ? 'full' : 'ok';
+  return present.filter((r) => r === 'guest').length >= maxPlayers - 1 ? 'full' : 'ok';
 }
 
 export function takeAction(times: readonly number[], now: number): { allowed: boolean; times: number[] } {
@@ -63,6 +65,7 @@ export const FLAGS_PATH = '/api/flags';
 
 export interface Flags {
   versus: boolean;
+  maxPlayers: number;
 }
 
 /** Deny by default. A dashboard var of type JSON gives `true`; one of type Text gives the string "true". Anything else, a typo or a missing var keeps versus off. */
@@ -70,9 +73,16 @@ export function versusEnabled(value: unknown): boolean {
   return value === true || value === 'true';
 }
 
+/** The live player limit. It can never go above `MAX_PLAYERS`, the most the code supports. A missing or invalid value gives `MIN_PLAYERS`. */
+export function playerLimit(value: unknown): number {
+  const n = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < MIN_PLAYERS) return MIN_PLAYERS;
+  return Math.min(n, MAX_PLAYERS);
+}
+
 export function parseFlags(raw: unknown): Flags {
-  const versus = raw !== null && typeof raw === 'object' && (raw as Record<string, unknown>).versus === true;
-  return { versus };
+  const fields = raw !== null && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return { versus: fields.versus === true, maxPlayers: playerLimit(fields.maxPlayers) };
 }
 
 export function otherRole(role: SignalRole): SignalRole {

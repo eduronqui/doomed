@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { turnServers } from './turn';
-import { ROOM_LIFETIME_MS, SIGNALS_PER_SOCKET_MAX, admit, encodeSignal, otherRole, parseClientSignal, type ServerSignal, type SignalError, type SignalRole } from '../src/net/signal';
+import { ROOM_LIFETIME_MS, SIGNALS_PER_SOCKET_MAX, admit, encodeSignal, otherRole, parseClientSignal, playerLimit, type ServerSignal, type SignalError, type SignalRole } from '../src/net/signal';
 
 interface Attachment {
   role: SignalRole;
@@ -34,7 +34,7 @@ export class Room extends DurableObject<Env> {
     const url = new URL(request.url);
     const role: SignalRole = url.searchParams.get('role') === 'host' ? 'host' : 'guest';
     const code = url.searchParams.get('code') ?? '';
-    const verdict = admit(role, this.ctx.getWebSockets().map(roleOf));
+    const verdict = admit(role, this.ctx.getWebSockets().map(roleOf), playerLimit(this.env.MAX_PLAYERS));
     if (verdict === 'taken') return new Response(null, { status: 409 });
     const [client, server] = Object.values(new WebSocketPair());
     if (verdict !== 'ok') {

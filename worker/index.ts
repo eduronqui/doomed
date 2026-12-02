@@ -1,4 +1,4 @@
-import { FLAGS_PATH, cleanCode, encodeSignal, isAllowedOrigin, randomCode, versusEnabled, type Flags, type SignalRole } from '../src/net/signal';
+import { FLAGS_PATH, cleanCode, encodeSignal, isAllowedOrigin, playerLimit, randomCode, versusEnabled, type Flags, type SignalRole } from '../src/net/signal';
 
 export { Room } from './room';
 export { Limiter } from './limiter';
@@ -26,7 +26,7 @@ function tooMany(): Response {
 
 function flags(request: Request, env: Env): Response {
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET' } });
-  const body: Flags = { versus: versusEnabled(env.VERSUS) };
+  const body: Flags = { versus: versusEnabled(env.VERSUS), maxPlayers: playerLimit(env.MAX_PLAYERS) };
   return Response.json(body, { headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
