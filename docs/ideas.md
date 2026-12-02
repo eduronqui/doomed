@@ -13,6 +13,7 @@ Ideas under discussion. Nothing in this file is built yet. When an idea is built
 | [Level select](#level-select) | Under discussion, not built |
 | [Best-run records](#best-run-records) | Under discussion, not built |
 | [Minimum loadout at level start](#minimum-loadout-at-level-start) | Under discussion, not built |
+| [Cheat codes](#cheat-codes) | Under discussion, not built |
 | [Multiplayer over WebRTC](#multiplayer-over-webrtc) | Under discussion, not built |
 
 ### Discarded
@@ -153,6 +154,35 @@ Problem: health, armor, ammo and weapons carry over to the next level, and a res
 - Shells: no minimum, or a minimum only if you own the shotgun.
 - Doomed alternatives: a small health minimum (for example 25) instead of the reset after a death, or accept the trap, since the difficulty picker shows from the 3rd death.
 - Show the change: a Server Log line such as "Resupplied: +40 health, +15 bullets", so the jump does not look like a bug.
+
+## Cheat codes
+
+Goal: cheat codes that work the same on desktop and on phones.
+
+### Design
+
+- **One code list.** A table maps each code word to an effect. Both input paths call the same `tryCheat(text)`, which makes the text lowercase and checks the table. One unit test covers all codes.
+- **Reuse the dev effects.** `?god`, `?arsenal`, `?overview`, `?level=n` and `?sight` (`src/devParams.ts`, dev mode only) already do most of the work.
+- **Own code words.** Do not copy codes from other games.
+- **Desktop: type during play.** A buffer keeps the last 12 or so letters typed. When it ends in a code, the cheat turns on, and the Server Log shows "Cheat on: god mode". Game keys (W, A, S, D, E, N, M and others) still do their normal action, so codes with other letters feel better.
+- **Phones: a hidden code field on the pause screen.** 5 quick taps on the "PAUSED" title show a text field, and the phone opens its own keyboard. The field also works on desktop. The text goes only to `tryCheat`, and the page writes it with `textContent`, never as HTML.
+
+### Rules
+
+- **Cheats mark the run.** The victory tally shows "Cheats used", and the saved game keeps the flag. A cheated run unlocks no [achievements](#achievements).
+- **No cheats in versus.** Guests send only inputs, so they cannot cheat. The host's versus screens do not accept codes.
+- **Toggle or once.** God mode and the map reveal switch off with the same code. Weapons and ammo, keys and a level skip happen once.
+
+### Discarded
+
+- **A gesture code on the touch controls** (a sequence of swipes): hard to enter, hard to explain, and easy to trigger by mistake in a fight.
+- **URL parameters in production:** not real codes, and visible in the address bar.
+
+### Open points
+
+1. **First set.** Proposal: god mode, all weapons and ammo, all keycards in this level, map reveal, level skip, sight layer.
+2. **Code words.** Not chosen yet.
+3. **Level skip and the save.** Does a skipped level count as cleared for the [level select](#level-select) flag?
 
 ## Multiplayer over WebRTC
 
