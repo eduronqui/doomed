@@ -1,0 +1,29 @@
+src/net/peer.ts
+  s_2a8c7c78ee9362::t_7370eee062f94c 1-10,16-17,32,38,47,49-50,52-53,57-59,62-76,79-80,95,99-100,102,106-109,136,147-305
+src/net/signal.ts
+  s_2a8c7c78ee9362::t_f230ddab287995 7,23-24,35-37,90-105,136-138,151-152,154-155,158-160
+src/render/versus.ts
+  s_2a8c7c78ee9362::t_fd7175c26f4b84 2,12,21-35,38-43,46
+tests/peer.test.ts
+  s_2a8c7c78ee9362::t_966bd3eaeed7bd 2-3,11-14,18,20,22,25,31-43,53,55-62,64,66-69,73-103,105-106,110,151-273
+tests/signal.test.ts
+  s_2a8c7c78ee9362::t_43ef4e14ecca81 13-17,65-95,115-119,147,149-150,160-166,204,210
+worker/room.ts
+  s_2a8c7c78ee9362::t_86c0f6c662b546 3,7,12,14-19,43,53-54,58-62,67,70-71,75,79,81-84,100-101,109,111-116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "82f0f13f2eeb7faf7fad3c00e562e3f166cf08e3",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}

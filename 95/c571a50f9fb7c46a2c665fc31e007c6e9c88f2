@@ -1,0 +1,25 @@
+docs/gameplay.md
+  s_2a8c7c78ee9362::t_64356ed2021b75 599
+docs/multiplayer.md
+  s_2a8c7c78ee9362::t_ba8e8c0893f7d1 31,114
+src/sim/players.ts
+  s_2a8c7c78ee9362::t_24c8be5dad822a 7-8
+tests/arena.test.ts
+  s_2a8c7c78ee9362::t_0657d3b1c13f78 416-446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95c571a50f9fb7c46a2c665fc31e007c6e9c88f2",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}

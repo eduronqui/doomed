@@ -1,0 +1,29 @@
+docs/gameplay.md
+  s_2a8c7c78ee9362::t_5b435662585490 607,610-612
+docs/multiplayer.md
+  s_2a8c7c78ee9362::t_a6d22db62dac6d 34-36
+index.html
+  s_2a8c7c78ee9362::t_71aef7c3c70381 82
+src/render/ArenaScene.ts
+  s_2a8c7c78ee9362::t_fa41e30c4eaf02 38-39,85-88,123,151-156,158-160,253-256,259,262-280,284-288,317,355-359,379-429,432-435,438,440
+src/render/ticker.worker.ts
+  s_2a8c7c78ee9362::t_a1f27bc57daa2a 1-11
+src/ui/touch.ts
+  s_2a8c7c78ee9362::t_21da3cb15e1ec2 85-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f7c194dc9a9f3419cc829ae784d0d52a416bd1d1",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}

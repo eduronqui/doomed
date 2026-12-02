@@ -1,0 +1,27 @@
+src/levels/arena.map.ts
+  s_2a8c7c78ee9362::t_8141e992786bf8 4,23
+src/render/ArenaScene.ts
+  s_2a8c7c78ee9362::t_e23f9f5b60e34d 35,460
+src/sim/arena.ts
+  s_2a8c7c78ee9362::t_c6e6c3f6419da7 29-39,156-157
+src/sim/players.ts
+  s_2a8c7c78ee9362::t_eabc79e3024636 7-8
+tests/arena.test.ts
+  s_2a8c7c78ee9362::t_1b7718ae5adebb 3,137-138,152-153,192-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7edf3e86bef2bbc40d9fb88031de207eef92b54e",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
