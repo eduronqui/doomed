@@ -4,6 +4,7 @@ export const ROOM_CODE_LENGTH = 6;
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const SIGNAL_MESSAGE_MAX = 16 * 1024;
 export const SIGNALS_PER_SOCKET_MAX = 200;
+export const GUEST_ID_MAX = 9999;
 export const ROOM_LIFETIME_MS = 5 * 60 * 1000;
 export const ROOM_ACTIONS_PER_WINDOW = 20;
 export const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -19,7 +20,8 @@ export type SignalData =
   | { kind: 'offer' | 'answer'; sdp: string }
   | { kind: 'ice'; candidate: string; sdpMid: string | null; sdpMLineIndex: number | null };
 
-export type ClientSignal = { t: 'signal'; data: SignalData };
+/** The host names the guest a signal is for with `to`. A guest never sets `to`: it can only talk to the host. */
+export type ClientSignal = { t: 'signal'; data: SignalData; to?: number };
 
 export interface IceServer {
   urls: string[];
@@ -30,9 +32,9 @@ export interface IceServer {
 export type ServerSignal =
   | { t: 'hosted'; code: string }
   | { t: 'joined'; iceServers: IceServer[] }
-  | { t: 'peer'; iceServers: IceServer[] }
-  | { t: 'signal'; data: SignalData }
-  | { t: 'left' }
+  | { t: 'peer'; iceServers: IceServer[]; guest: number }
+  | { t: 'signal'; data: SignalData; from?: number }
+  | { t: 'left'; guest?: number }
   | { t: 'error'; reason: SignalError };
 
 const ERRORS: ReadonlySet<string> = new Set<SignalError>(['not-found', 'full', 'bad-request', 'too-many', 'unreachable']);
@@ -85,8 +87,22 @@ export function parseFlags(raw: unknown): Flags {
   return { versus: fields.versus === true, maxPlayers: playerLimit(fields.maxPlayers) };
 }
 
-export function otherRole(role: SignalRole): SignalRole {
-  return role === 'host' ? 'guest' : 'host';
+/** A room gives each guest an id from a counter and never reuses one, so a late signal can never reach a newer guest. */
+export function isGuestId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= GUEST_ID_MAX;
+}
+
+export function signalLimit(role: SignalRole): number {
+  return role === 'host' ? SIGNALS_PER_SOCKET_MAX * (MAX_PLAYERS - 1) : SIGNALS_PER_SOCKET_MAX;
+}
+
+export type Route = { to: 'host'; from: number } | { to: 'guest'; guest: number };
+
+/** Where the room sends a signal. The host must name a guest; a guest that names anyone is refused. */
+export function route(sender: { role: SignalRole; guest: number | null }, signal: ClientSignal): Route | null {
+  if (sender.role === 'host') return signal.to === undefined ? null : { to: 'guest', guest: signal.to };
+  if (signal.to !== undefined || sender.guest === null) return null;
+  return { to: 'host', from: sender.guest };
 }
 
 function parseObject(raw: unknown): Record<string, unknown> | null {
@@ -117,7 +133,9 @@ export function parseClientSignal(raw: unknown): ClientSignal | null {
   const m = parseObject(raw);
   if (m?.t !== 'signal') return null;
   const data = parseData(m.data);
-  return data ? { t: 'signal', data } : null;
+  if (!data) return null;
+  if (m.to === undefined) return { t: 'signal', data };
+  return isGuestId(m.to) ? { t: 'signal', data, to: m.to } : null;
 }
 
 export function parseServerSignal(raw: unknown): ServerSignal | null {
@@ -129,13 +147,17 @@ export function parseServerSignal(raw: unknown): ServerSignal | null {
       return code ? { t: 'hosted', code } : null;
     }
     case 'joined':
-    case 'peer':
       return { t: m.t, iceServers: parseIceServers(m.iceServers ?? []) ?? [] };
+    case 'peer':
+      return isGuestId(m.guest) ? { t: m.t, iceServers: parseIceServers(m.iceServers ?? []) ?? [], guest: m.guest } : null;
     case 'left':
-      return { t: m.t };
+      if (m.guest === undefined) return { t: m.t };
+      return isGuestId(m.guest) ? { t: m.t, guest: m.guest } : null;
     case 'signal': {
       const data = parseData(m.data);
-      return data ? { t: 'signal', data } : null;
+      if (!data) return null;
+      if (m.from === undefined) return { t: 'signal', data };
+      return isGuestId(m.from) ? { t: 'signal', data, from: m.from } : null;
     }
     case 'error':
       return typeof m.reason === 'string' && ERRORS.has(m.reason) ? { t: 'error', reason: m.reason as SignalError } : null;

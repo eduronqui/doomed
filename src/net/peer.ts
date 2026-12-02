@@ -1,11 +1,20 @@
-import { SIGNAL_ERROR_TEXT, encodeSignal, parseServerSignal, type IceServer, type ServerSignal, type SignalData, type SignalRole } from './signal';
+import {
+  SIGNAL_ERROR_TEXT,
+  encodeSignal,
+  parseServerSignal,
+  type ClientSignal,
+  type IceServer,
+  type ServerSignal,
+  type SignalData,
+  type SignalRole,
+} from './signal';
 
 const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 const CONNECT_TIMEOUT_MS = 20000;
-const SIGNAL_LINGER_MS = 3000;
 export const DROP_GRACE_MS = 4000;
 const NO_CONNECTION = 'Could not connect to the other player. A strict network can block direct connections.';
-const PEER_LEFT: Record<SignalRole, string> = { host: 'The other player could not connect, or left.', guest: 'The host left.' };
+const HOST_LEFT = 'The host left.';
+const GUEST_LEFT = 'The player left before the match started.';
 
 export interface Link {
   onMessage: (data: string) => void;
@@ -20,16 +29,13 @@ export function signalUrl(role: SignalRole, code: string | null, location: { pro
   return role === 'host' ? `${scheme}://${location.host}/signal/host` : `${scheme}://${location.host}/signal/join?code=${code}`;
 }
 
-interface Waiting {
-  resolve: (code: string) => void;
-  reject: (error: Error) => void;
-}
-
+/** One WebRTC data channel to one other player. The signaling socket lives in HostRoom or GuestRoom. */
 export class PeerLink implements Link {
   onMessage: (data: string) => void = () => undefined;
   onOpen: () => void = () => undefined;
   onClose: () => void = () => undefined;
   onFail: (message: string) => void = () => undefined;
+  private readonly pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
   private channel: RTCDataChannel | null = null;
   private closed = false;
   private opened = false;
@@ -37,41 +43,41 @@ export class PeerLink implements Link {
   private timer: number | undefined;
   private dropTimer: number | undefined;
   private readonly onPageHide = (): void => this.close();
-  private waiting: Waiting | null = null;
-  private readonly ready: Promise<string>;
 
-  private constructor(
+  constructor(
     private readonly role: SignalRole,
-    private readonly pc: RTCPeerConnection,
-    private readonly ws: WebSocket,
+    private readonly signal: (data: SignalData) => void,
+    private readonly cleanup: () => void = () => undefined,
   ) {
-    this.ready = new Promise<string>((resolve, reject) => (this.waiting = { resolve, reject }));
-    pc.addEventListener('connectionstatechange', () => this.onConnectionState());
-    window.addEventListener('pagehide', this.onPageHide);
-    pc.addEventListener('icecandidate', (e) => {
+    this.pc.addEventListener('connectionstatechange', () => this.onConnectionState());
+    this.pc.addEventListener('icecandidate', (e) => {
       const c = e.candidate;
       if (c?.candidate) this.signal({ kind: 'ice', candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex });
     });
-    ws.addEventListener('message', (e) => {
-      const message = parseServerSignal(e.data);
-      if (message) this.queue = this.queue.then(() => this.handle(message)).catch(() => this.fail(NO_CONNECTION));
-    });
-    ws.addEventListener('error', () => this.fail(SIGNAL_ERROR_TEXT.unreachable));
-    ws.addEventListener('close', () => {
-      if (!this.opened && !this.connected()) this.fail(SIGNAL_ERROR_TEXT.unreachable);
-    });
+    window.addEventListener('pagehide', this.onPageHide);
+    if (role === 'host') this.attach(this.pc.createDataChannel('game', { ordered: true }));
+    else this.pc.addEventListener('datachannel', (e) => this.attach(e.channel));
   }
 
-  static host(location: { protocol: string; host: string }): { link: PeerLink; code: Promise<string> } {
-    const link = new PeerLink('host', new RTCPeerConnection({ iceServers: ICE_SERVERS }), new WebSocket(signalUrl('host', null, location)));
-    link.attach(link.pc.createDataChannel('game', { ordered: true }));
-    return { link, code: link.ready };
+  get isOpen(): boolean {
+    return this.opened && !this.closed;
   }
 
-  static join(code: string, location: { protocol: string; host: string }): { link: PeerLink; joined: Promise<void> } {
-    const link = new PeerLink('guest', new RTCPeerConnection({ iceServers: ICE_SERVERS }), new WebSocket(signalUrl('guest', code, location)));
-    link.pc.addEventListener('datachannel', (e) => link.attach(e.channel));
-    return { link, joined: link.ready.then(() => undefined) };
+  /** Called when the room has introduced the two players. The host sends the offer; both start the connect timeout. */
+  begin(servers: IceServer[]): void {
+    if (this.closed) return;
+    if (servers.length > 0) this.pc.setConfiguration({ iceServers: [...ICE_SERVERS, ...servers] });
+    this.timer = window.setTimeout(() => this.fail(NO_CONNECTION), CONNECT_TIMEOUT_MS);
+    if (this.role === 'host') {
+      this.run(async () => {
+        await this.pc.setLocalDescription(await this.pc.createOffer());
+        this.signal({ kind: 'offer', sdp: this.pc.localDescription!.sdp });
+      });
+    }
+  }
+
+  receive(data: SignalData): void {
+    this.run(() => this.handleSignal(data));
   }
 
   send(data: string): void {
@@ -84,21 +90,21 @@ export class PeerLink implements Link {
     window.clearTimeout(this.timer);
     window.clearTimeout(this.dropTimer);
     window.removeEventListener('pagehide', this.onPageHide);
-    this.waiting?.reject(new Error(SIGNAL_ERROR_TEXT.unreachable));
-    this.waiting = null;
     this.channel?.close();
     this.pc.close();
-    this.ws.close();
+    this.cleanup();
     this.onClose();
   }
 
-  private fail(message: string): void {
+  /** Ends a link that has not opened yet, with a reason for the player. An open link ignores it. */
+  fail(message: string): void {
     if (this.closed || this.opened) return;
-    const waiting = this.waiting;
-    this.waiting = null;
-    if (waiting) waiting.reject(new Error(message));
-    else this.onFail(message);
+    this.onFail(message);
     this.close();
+  }
+
+  private run(step: () => Promise<void>): void {
+    this.queue = this.queue.then(() => (this.closed ? undefined : step())).catch(() => this.fail(NO_CONNECTION));
   }
 
   private onConnectionState(): void {
@@ -110,52 +116,6 @@ export class PeerLink implements Link {
     window.clearTimeout(this.dropTimer);
     if (state === 'failed' || state === 'closed') this.close();
     else if (state === 'disconnected') this.dropTimer = window.setTimeout(() => this.close(), DROP_GRACE_MS);
-  }
-
-  private useServers(servers: IceServer[]): void {
-    if (servers.length > 0) this.pc.setConfiguration({ iceServers: [...ICE_SERVERS, ...servers] });
-  }
-
-  private connected(): boolean {
-    return this.pc.connectionState === 'connected';
-  }
-
-  private signal(data: SignalData): void {
-    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(encodeSignal({ t: 'signal', data }));
-  }
-
-  private settle(value: string): void {
-    this.waiting?.resolve(value);
-    this.waiting = null;
-    this.timer = window.setTimeout(() => this.fail(NO_CONNECTION), CONNECT_TIMEOUT_MS);
-  }
-
-  private async handle(message: ServerSignal): Promise<void> {
-    if (this.closed) return;
-    switch (message.t) {
-      case 'hosted':
-        if (this.role === 'host') this.waiting?.resolve(message.code);
-        this.waiting = null;
-        return;
-      case 'joined':
-        if (this.role !== 'guest') return;
-        this.useServers(message.iceServers);
-        this.settle('');
-        return;
-      case 'peer':
-        if (this.role !== 'host') return;
-        this.useServers(message.iceServers);
-        this.settle('');
-        await this.pc.setLocalDescription(await this.pc.createOffer());
-        this.signal({ kind: 'offer', sdp: this.pc.localDescription!.sdp });
-        return;
-      case 'signal':
-        return this.handleSignal(message.data);
-      case 'left':
-        return this.connected() ? undefined : this.fail(PEER_LEFT[this.role]);
-      case 'error':
-        return this.fail(SIGNAL_ERROR_TEXT[message.reason]);
-    }
   }
 
   private async handleSignal(data: SignalData): Promise<void> {
@@ -173,14 +133,173 @@ export class PeerLink implements Link {
   private attach(channel: RTCDataChannel): void {
     this.channel = channel;
     channel.addEventListener('open', () => {
+      if (this.closed) return;
       this.opened = true;
       window.clearTimeout(this.timer);
-      window.setTimeout(() => this.ws.close(1000), SIGNAL_LINGER_MS);
       this.onOpen();
     });
     channel.addEventListener('close', () => this.close());
     channel.addEventListener('message', (e) => {
       if (typeof e.data === 'string') this.onMessage(e.data);
     });
+  }
+}
+
+class SignalSocket {
+  onMessage: (message: ServerSignal) => void = () => undefined;
+  onEnd: () => void = () => undefined;
+  private ended = false;
+  private readonly ws: WebSocket;
+
+  constructor(url: string) {
+    this.ws = new WebSocket(url);
+    this.ws.addEventListener('message', (e) => {
+      const message = parseServerSignal(e.data);
+      if (message) this.onMessage(message);
+    });
+    this.ws.addEventListener('error', () => this.end());
+    this.ws.addEventListener('close', () => this.end());
+  }
+
+  send(message: ClientSignal): void {
+    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(encodeSignal(message));
+  }
+
+  close(): void {
+    this.ws.close(1000);
+    this.end();
+  }
+
+  private end(): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.onEnd();
+  }
+}
+
+/** The host side of a room: one signaling socket and one PeerLink per guest. */
+export class HostRoom {
+  onGuest: (guest: number, link: PeerLink) => void = () => undefined;
+  onRoomClosed: () => void = () => undefined;
+  readonly code: Promise<string>;
+  private readonly socket: SignalSocket;
+  private readonly links = new Map<number, PeerLink>();
+  private waiting: { resolve: (code: string) => void; reject: (error: Error) => void } | null = null;
+  private open = true;
+
+  constructor(location: { protocol: string; host: string }) {
+    this.code = new Promise<string>((resolve, reject) => (this.waiting = { resolve, reject }));
+    this.socket = new SignalSocket(signalUrl('host', null, location));
+    this.socket.onMessage = (m) => this.handle(m);
+    this.socket.onEnd = () => {
+      this.open = false;
+      this.waiting?.reject(new Error(SIGNAL_ERROR_TEXT.unreachable));
+      this.waiting = null;
+      for (const link of this.links.values()) link.fail(NO_CONNECTION);
+      this.onRoomClosed();
+    };
+  }
+
+  get isOpen(): boolean {
+    return this.open;
+  }
+
+  /** Closes the room so nobody else can join. Links that are already open stay up. */
+  stopJoins(): void {
+    for (const link of this.links.values()) if (!link.isOpen) link.close();
+    this.socket.close();
+  }
+
+  close(): void {
+    this.stopJoins();
+    for (const link of this.links.values()) link.close();
+  }
+
+  private handle(m: ServerSignal): void {
+    switch (m.t) {
+      case 'hosted':
+        this.waiting?.resolve(m.code);
+        this.waiting = null;
+        return;
+      case 'peer': {
+        if (this.links.has(m.guest)) return;
+        const guest = m.guest;
+        const link = new PeerLink(
+          'host',
+          (data) => this.socket.send({ t: 'signal', data, to: guest }),
+          () => this.links.delete(guest),
+        );
+        this.links.set(guest, link);
+        this.onGuest(guest, link);
+        link.begin(m.iceServers);
+        return;
+      }
+      case 'signal':
+        if (m.from !== undefined) this.links.get(m.from)?.receive(m.data);
+        return;
+      case 'left':
+        if (m.guest !== undefined) this.links.get(m.guest)?.fail(GUEST_LEFT);
+        return;
+      case 'error':
+        this.waiting?.reject(new Error(SIGNAL_ERROR_TEXT[m.reason]));
+        this.waiting = null;
+        return;
+      case 'joined':
+        return;
+    }
+  }
+}
+
+/** The guest side of a room: one signaling socket and one PeerLink to the host. */
+export class GuestRoom {
+  readonly link: PeerLink;
+  readonly joined: Promise<void>;
+  private readonly socket: SignalSocket;
+  private waiting: { resolve: () => void; reject: (error: Error) => void } | null = null;
+
+  constructor(code: string, location: { protocol: string; host: string }) {
+    this.joined = new Promise<void>((resolve, reject) => (this.waiting = { resolve, reject }));
+    this.socket = new SignalSocket(signalUrl('guest', code, location));
+    this.link = new PeerLink(
+      'guest',
+      (data) => this.socket.send({ t: 'signal', data }),
+      () => this.socket.close(),
+    );
+    this.socket.onMessage = (m) => this.handle(m);
+    this.socket.onEnd = () => this.stop(SIGNAL_ERROR_TEXT.unreachable);
+  }
+
+  close(): void {
+    this.link.close();
+    this.socket.close();
+  }
+
+  private stop(message: string): void {
+    const waiting = this.waiting;
+    this.waiting = null;
+    if (waiting) {
+      waiting.reject(new Error(message));
+      this.link.close();
+    } else this.link.fail(message);
+  }
+
+  private handle(m: ServerSignal): void {
+    switch (m.t) {
+      case 'joined':
+        this.waiting?.resolve();
+        this.waiting = null;
+        this.link.begin(m.iceServers);
+        return;
+      case 'signal':
+        this.link.receive(m.data);
+        return;
+      case 'left':
+        return this.stop(HOST_LEFT);
+      case 'error':
+        return this.stop(SIGNAL_ERROR_TEXT[m.reason]);
+      case 'hosted':
+      case 'peer':
+        return;
+    }
   }
 }

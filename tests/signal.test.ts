@@ -10,7 +10,11 @@ import {
   cleanCode,
   encodeSignal,
   isAllowedOrigin,
-  otherRole,
+  GUEST_ID_MAX,
+  SIGNALS_PER_SOCKET_MAX,
+  isGuestId,
+  route,
+  signalLimit,
   parseClientSignal,
   parseIceServers,
   parseServerSignal,
@@ -58,9 +62,37 @@ describe('room rules', () => {
     expect(admit('guest', ['host', 'guest'])).toBe('full');
   });
 
-  it('relays to the other role', () => {
-    expect(otherRole('host')).toBe('guest');
-    expect(otherRole('guest')).toBe('host');
+  it('fills a room up to the player limit, the host included', () => {
+    expect(admit('guest', ['host', 'guest', 'guest'], 4)).toBe('ok');
+    expect(admit('guest', ['host', 'guest', 'guest', 'guest'], 4)).toBe('full');
+  });
+});
+
+describe('routing between the host and the guests', () => {
+  const data = { kind: 'answer' as const, sdp: 'v=0' };
+
+  it('sends a guest signal to the host, marked with the guest id', () => {
+    expect(route({ role: 'guest', guest: 3 }, { t: 'signal', data })).toEqual({ to: 'host', from: 3 });
+  });
+
+  it('sends a host signal to the guest it names', () => {
+    expect(route({ role: 'host', guest: null }, { t: 'signal', data, to: 2 })).toEqual({ to: 'guest', guest: 2 });
+  });
+
+  it('refuses a host signal without a guest, and a guest signal that names anyone', () => {
+    expect(route({ role: 'host', guest: null }, { t: 'signal', data })).toBeNull();
+    expect(route({ role: 'guest', guest: 1 }, { t: 'signal', data, to: 2 })).toBeNull();
+    expect(route({ role: 'guest', guest: null }, { t: 'signal', data })).toBeNull();
+  });
+
+  it('accepts only whole guest ids from 1 to the maximum', () => {
+    for (const id of [1, 2, GUEST_ID_MAX]) expect(isGuestId(id)).toBe(true);
+    for (const id of [0, -1, 1.5, GUEST_ID_MAX + 1, '1', null, undefined]) expect(isGuestId(id)).toBe(false);
+  });
+
+  it('gives the host room for signals to every guest', () => {
+    expect(signalLimit('guest')).toBe(SIGNALS_PER_SOCKET_MAX);
+    expect(signalLimit('host')).toBeGreaterThanOrEqual(SIGNALS_PER_SOCKET_MAX);
   });
 });
 
@@ -78,6 +110,11 @@ describe('signal messages from a browser', () => {
   it('copies only the known fields', () => {
     const parsed = parseClientSignal(JSON.stringify({ ...offer, extra: 1, data: { ...offer.data, evil: 'x' } }));
     expect(parsed).toEqual(offer);
+  });
+
+  it('reads the guest a host signal is for, and refuses a bad one', () => {
+    expect(parseClientSignal(JSON.stringify({ ...offer, to: 2 }))).toEqual({ ...offer, to: 2 });
+    for (const to of [0, 1.5, '2', null, GUEST_ID_MAX + 1]) expect(parseClientSignal(JSON.stringify({ ...offer, to }))).toBeNull();
   });
 
   it('rejects anything else', () => {
@@ -107,8 +144,10 @@ describe('signal messages from the server', () => {
   it('reads every message type', () => {
     expect(parseServerSignal(encodeSignal({ t: 'hosted', code: 'KMTQRB' }))).toEqual({ t: 'hosted', code: 'KMTQRB' });
     expect(parseServerSignal(encodeSignal({ t: 'joined', iceServers: [] }))).toEqual({ t: 'joined', iceServers: [] });
-    expect(parseServerSignal(encodeSignal({ t: 'peer', iceServers: [] }))).toEqual({ t: 'peer', iceServers: [] });
+    expect(parseServerSignal(encodeSignal({ t: 'peer', iceServers: [], guest: 1 }))).toEqual({ t: 'peer', iceServers: [], guest: 1 });
     expect(parseServerSignal(encodeSignal({ t: 'left' }))).toEqual({ t: 'left' });
+    expect(parseServerSignal(encodeSignal({ t: 'left', guest: 2 }))).toEqual({ t: 'left', guest: 2 });
+    expect(parseServerSignal(encodeSignal({ t: 'signal', data: { kind: 'answer', sdp: 'v=0' }, from: 3 }))).toEqual({ t: 'signal', data: { kind: 'answer', sdp: 'v=0' }, from: 3 });
     expect(parseServerSignal(encodeSignal({ t: 'error', reason: 'full' }))).toEqual({ t: 'error', reason: 'full' });
     expect(parseServerSignal(encodeSignal({ t: 'signal', data: { kind: 'answer', sdp: 'v=0' } }))).toEqual({ t: 'signal', data: { kind: 'answer', sdp: 'v=0' } });
   });
@@ -117,6 +156,13 @@ describe('signal messages from the server', () => {
     expect(parseServerSignal(JSON.stringify({ t: 'hosted', code: 'KMT' }))).toBeNull();
     expect(parseServerSignal(JSON.stringify({ t: 'error', reason: '<b>boom</b>' }))).toBeNull();
     expect(parseServerSignal(JSON.stringify({ t: 'start' }))).toBeNull();
+  });
+
+  it('rejects a peer without a guest id, and a bad guest id anywhere', () => {
+    expect(parseServerSignal(JSON.stringify({ t: 'peer', iceServers: [] }))).toBeNull();
+    expect(parseServerSignal(JSON.stringify({ t: 'peer', iceServers: [], guest: 0 }))).toBeNull();
+    expect(parseServerSignal(JSON.stringify({ t: 'left', guest: 'x' }))).toBeNull();
+    expect(parseServerSignal(JSON.stringify({ t: 'signal', data: { kind: 'answer', sdp: 'v=0' }, from: -1 }))).toBeNull();
   });
 });
 
@@ -155,13 +201,13 @@ describe('TURN servers from the server', () => {
   });
 
   it('passes the servers to the host and the guest in peer and joined', () => {
-    expect(parseServerSignal(JSON.stringify({ t: 'peer', iceServers: [turn] }))).toEqual({ t: 'peer', iceServers: [turn] });
+    expect(parseServerSignal(JSON.stringify({ t: 'peer', iceServers: [turn], guest: 1 }))).toEqual({ t: 'peer', iceServers: [turn], guest: 1 });
     expect(parseServerSignal(JSON.stringify({ t: 'joined', iceServers: [turn] }))).toEqual({ t: 'joined', iceServers: [turn] });
   });
 
   it('uses no TURN servers when the field is missing or bad, and still connects with STUN', () => {
     expect(parseServerSignal(JSON.stringify({ t: 'joined' }))).toEqual({ t: 'joined', iceServers: [] });
-    expect(parseServerSignal(JSON.stringify({ t: 'peer', iceServers: [{ urls: 'http://evil.example' }] }))).toEqual({ t: 'peer', iceServers: [] });
+    expect(parseServerSignal(JSON.stringify({ t: 'peer', iceServers: [{ urls: 'http://evil.example' }], guest: 1 }))).toEqual({ t: 'peer', iceServers: [], guest: 1 });
   });
 
   it('rejects other schemes, odd characters, long values and too many entries', () => {

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { PeerLink, type Link } from '../net/peer';
+import { GuestRoom, HostRoom, type Link } from '../net/peer';
 import { guestHandshake, hostHandshake } from '../net/handshake';
 import type { Role } from './ArenaScene';
 import type { GameDeps } from './GameScene';
@@ -9,7 +9,7 @@ export function openVersus(scene: Phaser.Scene, deps: GameDeps): void {
   const kb = scene.input.keyboard!;
   kb.enabled = false;
   kb.disableGlobalCapture();
-  let link: PeerLink | null = null;
+  let room: HostRoom | GuestRoom | null = null;
   const start = (l: Link, role: Role, names: string[]): void => {
     kb.enabled = true;
     kb.enableGlobalCapture();
@@ -18,24 +18,32 @@ export function openVersus(scene: Phaser.Scene, deps: GameDeps): void {
     scene.scene.start('arena', { deps, link: l, role, names });
   };
   deps.screens.versus({
-    host: (name, onFail) => {
-      link?.close();
-      const made = PeerLink.host(window.location);
-      link = made.link;
-      made.link.onFail = onFail;
-      hostHandshake(made.link, name, (names) => start(made.link, 'host', names));
-      return made.code;
+    host: (name) => {
+      room?.close();
+      const host = new HostRoom(window.location);
+      room = host;
+      let taken = false;
+      host.onGuest = (_guest, link) => {
+        if (taken) return link.close();
+        taken = true;
+        link.onClose = () => (taken = false);
+        hostHandshake(link, name, (names) => {
+          host.stopJoins();
+          start(link, 'host', names);
+        });
+      };
+      return host.code;
     },
     join: (name, code, onFail) => {
-      link?.close();
-      const made = PeerLink.join(code, window.location);
-      link = made.link;
-      made.link.onFail = onFail;
-      guestHandshake(made.link, name, (names) => start(made.link, 'guest', names));
-      return made.joined;
+      room?.close();
+      const guest = new GuestRoom(code, window.location);
+      room = guest;
+      guest.link.onFail = onFail;
+      guestHandshake(guest.link, name, (names) => start(guest.link, 'guest', names));
+      return guest.joined;
     },
     back: () => {
-      link?.close();
+      room?.close();
       kb.enabled = true;
       kb.enableGlobalCapture();
       scene.scene.restart({ deps });
