@@ -15,7 +15,7 @@ Plans and design notes for multiplayer. The rules of the built versus mode are i
 | Player count in one place (`src/sim/players.ts`); the rules work for any number of players | Built |
 | Runtime flag: the Worker variable `VERSUS` closes the signaling routes and hides the menu entry when off ([README](../README.md#versus-on-or-off-versus-flag)) | Built |
 | Runtime player limit: the Worker variable `MAX_PLAYERS`, capped by the code limit in `src/sim/players.ts` (4) | Built |
-| [More players in versus (up to 4)](#more-players-in-versus-up-to-4) | Built, except the larger arena |
+| [More players in versus (up to 4)](#more-players-in-versus-up-to-4) | Built, with The Cross for 3 or 4 players |
 | [Host migration](#host-migration): a guest becomes the host when the host leaves | Planned, next |
 | [Merge into main](#merging-versus-into-main): Cloudflare hosting for main, one Marine look everywhere | Planned |
 | Client-side prediction and interpolation | Not built |
@@ -30,12 +30,13 @@ Goal: 3 or 4 players in one versus match, free-for-all, with the same host-autho
 - **Guests keep their signaling socket open until Start**, so the room counts the players correctly. At Start the host closes its socket, which closes the room. That is how "no joining a match that has started" is enforced on the server.
 - **Colors are orange and purple**, not red and yellow: `0xc47a32` and `0x9468c4`, about as bright as green and blue.
 - **Starts:** The Pit has a start in each corner. The first starts spread by distance (`spreadStarts`), so 2 players still begin in opposite corners.
+- **The Cross** (`src/levels/cross.map.ts`) is used for 3 or 4 players (`arenaFor`), The Pit for 2. Its center has the grenade launcher: 4 grenades, back after 45 seconds, the blast hurts the thrower, a self-kill costs a frag. Grenades in flight are part of the snapshot (at most 32). A grenade bursts outside the wall it hits, so its blast never reaches through that wall.
+- **Start waits for every guest** that is still connecting (`HostLobby.connecting`). A guest that connects but never sends its name is closed after 30 seconds, so it cannot block Start.
 - **Code:** `src/net/peer.ts` (`PeerLink` for one WebRTC link, `HostRoom` and `GuestRoom` for the signaling socket), `src/net/lobby.ts` (`HostLobby`, `joinLobby`), `worker/room.ts`, and `ArenaScene` with one link per guest slot.
 
 Still open:
-- **Larger arena for 4**, hand-drawn, draft first. The Pit works for 4 but is tight.
 - **Measure the host upload** in a real 4-player match on different networks, and write the number under "Bandwidth and cost".
-- **Lobby squatting:** a guest who joins and never connects holds a place until the room closes (5 minutes). Only people with the code can do this. If it becomes a problem, the host can close links that do not send their name within a few seconds.
+- **Accepted risk:** in the room, a guest who joins and never connects holds a place until the room closes (5 minutes). Only people with the code can do this. Start no longer waits for such a guest after 20 seconds.
 
 ### Decisions
 

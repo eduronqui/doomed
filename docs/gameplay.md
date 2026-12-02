@@ -578,7 +578,7 @@ When you use the exit switch, the victory screen counts up each stat one by one:
 
 ## Versus (up to 4 players)
 
-Pick **Versus** on the start menu to fight other players in the arena **The Pit**. Every player scores for themselves. There is no chat.
+Pick **Versus** on the start menu to fight other players. A match with 2 players is in **The Pit**; a match with 3 or 4 players is in **The Cross**. Every player scores for themselves. There is no chat.
 
 The server sets the most players a room can hold (2 to 4, see the [README](../README.md#versus-on-or-off-versus-flag)). The menu shows that number.
 
@@ -587,7 +587,7 @@ The server sets the most players a room can hold (2 to 4, see the [README](../RE
 2. The host picks **Host a match** and gets a room code of 6 letters, for example `KMTQRB`. The code never uses I or O. **Copy the code** puts it on the clipboard. The host tells the code to the other players by any chat or by voice.
 3. Each guest picks **Join a match**, types the code and picks **Join** (or presses Enter). Small letters, spaces and dashes are fine.
 4. The lobby shows every player who joined, in their color, and the open places. The host picks the frag limit with **First to N frags** (2, 4, 6, 8 or 10; 10 at first). Guests see the list and the frag limit.
-5. The host picks **Start** when there are 2 or more players. Then the room closes: nobody can join a match that has started.
+5. The host picks **Start** when there are 2 or more players and every guest has connected. While a guest is still connecting, the lobby shows "Waiting for 1 player to connect..." and Start waits. A guest that cannot connect drops out after 20 seconds; a guest that connects but never sends its name drops out after 30 seconds. At Start the room closes: nobody can join a match that has started.
 
 Errors: "Room not found" (wrong code, or the room closed), "Room is full", "Could not reach the server", "Too many tries" (more than 20 rooms or joins from one address in 10 minutes), "The host left", "The player left before the match started" (on the host), and "Could not connect to the other player" when the browsers cannot reach each other within 20 seconds.
 
@@ -598,16 +598,25 @@ Playing online shares your IP address with the host, with the DOOMED server, and
 **Rules**
 - The colors follow the join order: the host is **green**, then **blue**, **orange** and **purple**. Name labels, tracers and the score use the same colors.
 - The first player to reach the frag limit wins. The score shows at the top of the screen, with each name and frag count in its color, and also in the side panel under the map.
-- The players start in different corners of The Pit: with 2 players, opposite corners.
+- The players start in different corners: with 2 players, opposite corners.
 - You start and respawn with 100 health, no armor, the knife, the sidearm and 40 bullets. A dead Marine respawns after 2.5 seconds at the start point farthest from the nearest living player. While you wait, a countdown shows "Respawn in 3, 2, 1".
-- Weapons work as in the episode; armor absorbs a third of the damage. You cannot hurt yourself. A shot hits the first player on its line.
-- Items come back after they are taken: medkits, stimpacks, clips and shells after 15 seconds, the armor after 30, the shotgun after 20 and the rotary gun after 30. The arena has 2 medkits and 4 stimpacks.
+- Weapons work as in the episode; armor absorbs a third of the damage. A shot hits the first player on its line. Only grenades can hurt you.
+- Items come back after they are taken: medkits, stimpacks, clips and shells after 15 seconds, the armor after 30, the shotgun after 20, the rotary gun after 30, and the sphere and the grenade launcher after 45.
+- **Grenade launcher** (The Cross only, key 5): one in the center. It gives 4 grenades; picking it up again while you have it gives 4 more. There is no other grenade pickup. A grenade flies over crates and bursts on a wall, on another player, or after 14 tiles. The blast does up to 95 damage in a radius of 2.4 tiles, less at the edge, and not through walls. It also hurts the thrower. A Marine who dies drops nothing, so the launcher is gone until it comes back in the center.
+- **Blowing yourself up** costs 1 frag (never below 0) and gives nobody a frag.
 - Esc opens a menu to keep playing or leave the match. The match does not pause.
 - **A guest who leaves** drops out: their Marine goes away, and their frags stay on the score in gray. The match goes on while 2 or more players remain. When only one player remains, that player wins.
 - **When the host leaves**, the match ends for everyone with "CONNECTION LOST".
 - The host runs the match. Keep the host's game window visible: browsers pause hidden tabs, and then the match freezes for every player.
 
-**The arena** is point-symmetric, so the starts are fair: open concrete lanes in the middle, grate halls in the north and south, side rooms with cover, crates and lamps. It has a start in each corner. Each side has a shotgun, a rotary gun, an armor, a medkit and stimpacks.
+**The Pit** (2 players) is point-symmetric, so the starts are fair: open concrete lanes in the middle, grate halls in the north and south, side rooms with cover, crates and lamps. It has a start in each corner. Each side has a shotgun, a rotary gun, an armor, a medkit and stimpacks. It has 2 medkits and 4 stimpacks.
+
+**The Cross** (3 or 4 players, 47 by 29 tiles) is mirrored on both axes, so every corner is the same:
+- **4 corner rooms**, one start each, with a stimpack. Each room has one exit to a top or bottom hall and one to a side hall.
+- **Top and bottom halls** (grate), each with a shotgun and shells, and crates for cover.
+- **Left and right halls**, each with a rotary gun, 2 medkits and 2 clips.
+- **A concrete ring** around the center, so you can always run around a fight.
+- **The center plaza**, with the grenade launcher in the middle and an armor on each side.
 
 ## Level 1: Outpost Breach
 
