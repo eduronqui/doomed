@@ -1,0 +1,16 @@
+docs/gameplay.md
+  h_c8144e9885d225 581,590,601,603-606,612-619
+docs/multiplayer.md
+  h_c8144e9885d225 18,33-34,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "059c07e4c01733bbd5ea2528ce1f941e1423cac3",
+  "prompts": {},
+  "humans": {
+    "h_c8144e9885d225": {
+      "author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
