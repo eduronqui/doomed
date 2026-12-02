@@ -1,6 +1,6 @@
 import { WEAPON_ORDER, type WeaponId } from '../weapons';
 import type { SoundId } from '../sim/defs';
-import { isFragLimit, type ArenaEvent, type ArenaSnapshot, type FragLimit, type PlayerState } from '../sim/arena';
+import { MAX_GRENADES, isFragLimit, type ArenaEvent, type ArenaSnapshot, type FragLimit, type PlayerState } from '../sim/arena';
 import { HOST_SLOT, MAX_PLAYERS, MIN_PLAYERS, isSlot } from '../sim/players';
 import type { Input } from '../sim/world';
 
@@ -22,6 +22,8 @@ const SOUNDS: ReadonlySet<SoundId> = new Set<SoundId>([
   'powerup',
   'pickup',
   'weapon',
+  'launcher',
+  'explode',
 ]);
 
 export type ClientMessage = { t: 'hello'; name: string } | { t: 'input'; input: Input };
@@ -92,7 +94,7 @@ export function parseClientMessage(raw: unknown, origin: { x: number; y: number 
       aimY: origin.y + Math.max(-MAX_AIM_REACH, Math.min(MAX_AIM_REACH, i.aimY - origin.y)),
       fire: i.fire === true,
       use: i.use === true,
-      weaponSlot: slot === 1 || slot === 2 || slot === 3 || slot === 4 ? slot : null,
+      weaponSlot: slot === 1 || slot === 2 || slot === 3 || slot === 4 || slot === 5 ? slot : null,
       cycleWeapon: axis(i.cycleWeapon),
     },
   };
@@ -101,7 +103,7 @@ export function parseClientMessage(raw: unknown, origin: { x: number; y: number 
 function parsePlayer(v: unknown): PlayerState | null {
   if (typeof v !== 'object' || v === null) return null;
   const p = v as Record<string, unknown>;
-  const nums = ['x', 'y', 'angle', 'health', 'armor', 'bullets', 'shells', 'respawn', 'frags', 'walkTime', 'attackTime', 'hurtTime', 'flash'] as const;
+  const nums = ['x', 'y', 'angle', 'health', 'armor', 'bullets', 'shells', 'grenades', 'respawn', 'frags', 'walkTime', 'attackTime', 'hurtTime', 'flash'] as const;
   if (!nums.every((k) => isNum(p[k]))) return null;
   if (!isBool(p.alive) || !isBool(p.moving) || !isBool(p.left) || !isWeapon(p.weapon)) return null;
   if (!Array.isArray(p.weapons) || p.weapons.length > WEAPON_ORDER.length || !p.weapons.every(isWeapon)) return null;
@@ -113,6 +115,7 @@ function parsePlayer(v: unknown): PlayerState | null {
     armor: Math.max(0, Math.min(200, Math.round(p.armor as number))),
     bullets: Math.max(0, Math.min(999, Math.round(p.bullets as number))),
     shells: Math.max(0, Math.min(999, Math.round(p.shells as number))),
+    grenades: Math.max(0, Math.min(999, Math.round(p.grenades as number))),
     weapons: p.weapons as WeaponId[],
     weapon: p.weapon,
     alive: p.alive,
@@ -127,6 +130,18 @@ function parsePlayer(v: unknown): PlayerState | null {
   };
 }
 
+function parseGrenades(v: unknown): ArenaSnapshot['grenades'] | null {
+  if (!Array.isArray(v) || v.length > MAX_GRENADES) return null;
+  const out: ArenaSnapshot['grenades'] = [];
+  for (const g of v) {
+    if (typeof g !== 'object' || g === null) return null;
+    const { id, x, y } = g as Record<string, unknown>;
+    if (!isNum(id) || !Number.isInteger(id) || !isNum(x) || !isNum(y)) return null;
+    out.push({ id, x, y });
+  }
+  return out;
+}
+
 function parseEvent(v: unknown, playerCount: number): ArenaEvent | null {
   if (typeof v !== 'object' || v === null) return null;
   const e = v as Record<string, unknown>;
@@ -138,7 +153,7 @@ function parseEvent(v: unknown, playerCount: number): ArenaEvent | null {
     case 'damage':
       return isNum(e.x) && isNum(e.y) && isNum(e.amount) && isSlot(e.slot, playerCount) ? { type: 'damage', x: e.x, y: e.y, amount: Math.round(e.amount), slot: e.slot } : null;
     case 'effect':
-      return (e.effect === 'blood' || e.effect === 'puff') && isNum(e.x) && isNum(e.y) ? { type: 'effect', effect: e.effect, x: e.x, y: e.y } : null;
+      return (e.effect === 'blood' || e.effect === 'puff' || e.effect === 'explosion') && isNum(e.x) && isNum(e.y) ? { type: 'effect', effect: e.effect, x: e.x, y: e.y } : null;
     case 'message':
       return (e.slot === null || isSlot(e.slot, playerCount)) && typeof e.text === 'string'
         ? { type: 'message', slot: e.slot, text: [...e.text.replace(/[\p{Cc}\p{Cf}]/gu, '')].slice(0, MESSAGE_TEXT_MAX).join('') }
@@ -167,10 +182,12 @@ export function parseHostMessage(raw: unknown, itemCount: number, playerCount: n
   const players = s.players.map(parsePlayer);
   if (players.some((p) => p === null)) return null;
   if (!Array.isArray(s.items) || s.items.length !== itemCount || !s.items.every(isBool)) return null;
+  const grenades = parseGrenades(s.grenades);
+  if (!grenades) return null;
   if (!Array.isArray(s.events) || s.events.length > MAX_EVENTS) return null;
   const events = s.events.map((e) => parseEvent(e, playerCount)).filter((e): e is ArenaEvent => e !== null);
   return {
     t: 'snap',
-    snap: { time: s.time, status: s.status, winner: s.winner, players: players as PlayerState[], items: s.items as boolean[], events },
+    snap: { time: s.time, status: s.status, winner: s.winner, players: players as PlayerState[], items: s.items as boolean[], grenades, events },
   };
 }

@@ -51,9 +51,9 @@ describe('client messages', () => {
 });
 
 describe('host messages', () => {
-  const player = { x: 1, y: 1, angle: 0, health: 100, armor: 0, bullets: 40, shells: 0, weapons: ['knife', 'pistol'], weapon: 'pistol', alive: true, respawn: 0, frags: 0, left: false, moving: false, walkTime: 0, attackTime: 0, hurtTime: 0, flash: 0 };
+  const player = { x: 1, y: 1, angle: 0, health: 100, armor: 0, bullets: 40, shells: 0, grenades: 0, weapons: ['knife', 'pistol'], weapon: 'pistol', alive: true, respawn: 0, frags: 0, left: false, moving: false, walkTime: 0, attackTime: 0, hurtTime: 0, flash: 0 };
   const snap = (over: Record<string, unknown> = {}): string =>
-    JSON.stringify({ t: 'snap', snap: { time: 1, status: 'playing', winner: null, players: [player, player], items: [true], events: [], ...over } });
+    JSON.stringify({ t: 'snap', snap: { time: 1, status: 'playing', winner: null, players: [player, player], items: [true], grenades: [], events: [], ...over } });
 
   it('accepts a valid snapshot', () => {
     expect(parseHostMessage(snap(), 1, 2)?.t).toBe('snap');
@@ -64,8 +64,29 @@ describe('host messages', () => {
     expect(parseHostMessage(snap({ players: [player] }), 1, 2)).toBeNull();
     expect(parseHostMessage(snap({ players: [{ ...player, weapon: 'bfg' }, player] }), 1, 2)).toBeNull();
     expect(parseHostMessage(snap({ players: [{ ...player, left: 'yes' }, player] }), 1, 2)).toBeNull();
+    expect(parseHostMessage(snap({ players: [{ ...player, grenades: 'many' }, player] }), 1, 2)).toBeNull();
     expect(parseHostMessage(snap({ players: [{ ...player, left: undefined }, player] }), 1, 2)).toBeNull();
     expect(parseHostMessage(snap({ events: Array.from({ length: 201 }, () => ({ type: 'effect', effect: 'puff', x: 1, y: 1 })) }), 1, 2)).toBeNull();
+  });
+
+  it('accepts grenades in flight only as a short list of numbers', () => {
+    expect(parseHostMessage(snap({ grenades: [{ id: 1, x: 2.5, y: 3.5, extra: 'x' }] }), 1, 2)).toMatchObject({ snap: { grenades: [{ id: 1, x: 2.5, y: 3.5 }] } });
+    expect(parseHostMessage(snap({ grenades: undefined }), 1, 2)).toBeNull();
+    expect(parseHostMessage(snap({ grenades: [{ id: 1.5, x: 1, y: 1 }] }), 1, 2)).toBeNull();
+    expect(parseHostMessage(snap({ grenades: [{ id: 1, x: 'a', y: 1 }] }), 1, 2)).toBeNull();
+    expect(parseHostMessage(snap({ grenades: Array.from({ length: 33 }, (_, id) => ({ id, x: 1, y: 1 })) }), 1, 2)).toBeNull();
+  });
+
+  it('accepts explosions and the launcher sounds, and weapon slot 5', () => {
+    const events = [
+      { type: 'effect', effect: 'explosion', x: 1, y: 1 },
+      { type: 'sound', sound: 'launcher', x: 1, y: 1 },
+      { type: 'sound', sound: 'explode', x: 1, y: 1 },
+    ];
+    const msg = parseHostMessage(snap({ events }), 1, 2);
+    expect(msg?.t === 'snap' && msg.snap.events).toHaveLength(3);
+    const input = parseClientMessage(JSON.stringify({ t: 'input', input: { aimX: 0, aimY: 0, weaponSlot: 5 } }), { x: 0, y: 0 });
+    expect(input?.t === 'input' && input.input.weaponSlot).toBe(5);
   });
 
   it('drops unknown events and cleans message text', () => {

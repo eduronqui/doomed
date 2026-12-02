@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA } from '../src/levels/arena';
+import { ARENA, CROSS, arenaFor } from '../src/levels/arena';
+import { CROSS_MAP } from '../src/levels/cross.map';
 import { ArenaWorld, FRAG_LIMIT, FRAG_LIMITS, RESPAWN_TIME, isFragLimit, spreadStarts, type FragLimit } from '../src/sim/arena';
 import { parseLevel } from '../src/sim/level';
 import { IDLE_INPUT, type Input } from '../src/sim/world';
@@ -280,5 +281,135 @@ describe('a player who leaves', () => {
     if (msg?.t === 'snap') guest.applySnapshot(msg.snap);
     expect(guest.players[2].left).toBe(true);
     expect(guest.others(guest.players[0]).map((p) => p.slot)).toEqual([1]);
+  });
+});
+
+describe('The Cross', () => {
+  const rows = CROSS_MAP.split('\n').filter((r) => r.length > 0);
+
+  it('is used for 3 or 4 players, and The Pit for 2', () => {
+    expect(arenaFor(2)).toBe(ARENA);
+    expect(arenaFor(3)).toBe(CROSS);
+    expect(arenaFor(4)).toBe(CROSS);
+  });
+
+  it('is mirrored on both axes, so every corner is the same', () => {
+    for (const row of rows) expect(row).toBe([...row].reverse().join(''));
+    expect(rows).toEqual([...rows].reverse());
+  });
+
+  it('has 4 starts in the corners and one grenade launcher in the center', () => {
+    const w = new ArenaWorld(CROSS.load(), ['A', 'B', 'C', 'D']);
+    expect(w.spawns).toHaveLength(4);
+    expect(new Set(w.players.map((p) => `${p.x < w.grid.width / 2}-${p.y < w.grid.height / 2}`)).size).toBe(4);
+    const launchers = w.items.filter((i) => i.kind === 'launcher');
+    expect(launchers).toHaveLength(1);
+    expect(launchers[0].x).toBe(w.grid.width / 2);
+    expect(launchers[0].y).toBe(w.grid.height / 2);
+  });
+
+  it('lets every start reach every item', () => {
+    const w = new ArenaWorld(CROSS.load(), ['A', 'B']);
+    const seen = new Set<number>();
+    const start = { x: Math.floor(w.spawns[0].x), y: Math.floor(w.spawns[0].y) };
+    const queue = [start];
+    seen.add(w.grid.index(start.x, start.y));
+    while (queue.length > 0) {
+      const { x, y } = queue.pop()!;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const i = w.grid.index(nx, ny);
+        if (seen.has(i) || w.grid.tile(nx, ny)?.type !== 'floor' || w.grid.blockers.has(i)) continue;
+        seen.add(i);
+        queue.push({ x: nx, y: ny });
+      }
+    }
+    for (const it of [...w.items, ...w.spawns]) expect(seen.has(w.grid.index(Math.floor(it.x), Math.floor(it.y)))).toBe(true);
+  });
+});
+
+describe('the grenade launcher', () => {
+  const lane = (): ArenaWorld => {
+    const w = new ArenaWorld(parseLevel('lane', '################\n#P............P#\n################'), ['Green', 'Blue']);
+    const [a] = w.players;
+    a.weapons.add('launcher');
+    a.weapon = 'launcher';
+    a.ammo.grenades = 4;
+    a.cooldown = 0;
+    return w;
+  };
+  const aim = (w: ArenaWorld, x: number, y: number, fire = true): Input[] => [
+    { ...IDLE_INPUT, aimX: x, aimY: y, fire },
+    { ...IDLE_INPUT, aimX: w.players[0].x, aimY: w.players[0].y },
+  ];
+
+  it('throws a grenade that flies, then bursts on the other player with blast damage', () => {
+    const w = lane();
+    const [a, b] = w.players;
+    b.x = a.x + 6;
+    w.update(STEP, aim(w, b.x, b.y));
+    expect(a.ammo.grenades).toBe(3);
+    expect(w.grenades).toHaveLength(1);
+    for (let t = 0; t < 1 && w.grenades.length > 0; t += STEP) w.update(STEP, aim(w, b.x, b.y, false));
+    expect(w.grenades).toHaveLength(0);
+    expect(b.health).toBeLessThan(100 - 60);
+    expect(w.drainEvents()).toContainEqual(expect.objectContaining({ type: 'effect', effect: 'explosion' }));
+  });
+
+  it('hurts the thrower too, and a self-kill costs a frag instead of giving one', () => {
+    const w = lane();
+    const [a] = w.players;
+    a.frags = 2;
+    a.health = 10;
+    w.update(STEP, aim(w, a.x - 5, a.y));
+    for (let t = 0; t < 1 && w.grenades.length > 0; t += STEP) w.update(STEP, aim(w, a.x - 5, a.y, false));
+    expect(a.alive).toBe(false);
+    expect(a.frags).toBe(1);
+    expect(w.drainEvents()).toContainEqual({ type: 'message', slot: null, text: 'Green blew themselves up.' });
+  });
+
+  it('does not hurt through a wall', () => {
+    const w = new ArenaWorld(parseLevel('split', '#########\n#P..#..P#\n#########'), ['Green', 'Blue']);
+    const [a, b] = w.players;
+    a.weapons.add('launcher');
+    a.weapon = 'launcher';
+    a.ammo.grenades = 1;
+    a.cooldown = 0;
+    b.x = 5.5;
+    w.update(STEP, aim(w, b.x, b.y));
+    for (let t = 0; t < 1 && w.grenades.length > 0; t += STEP) w.update(STEP, aim(w, b.x, b.y, false));
+    expect(b.health).toBe(100);
+  });
+
+  it('is picked up with 4 grenades and comes back after 45 seconds', () => {
+    const w = new ArenaWorld(parseLevel('pick', '##########\n#P.L....P#\n##########'), ['Green', 'Blue']);
+    const [a] = w.players;
+    const item = w.items.find((i) => i.kind === 'launcher')!;
+    a.x = item.x;
+    a.y = item.y;
+    w.update(STEP, aim(w, a.x + 1, a.y, false));
+    expect(a.weapons.has('launcher')).toBe(true);
+    expect(a.weapon).toBe('launcher');
+    expect(a.ammo.grenades).toBe(4);
+    expect(item.respawn).toBeCloseTo(45, 0);
+  });
+
+  it('removes the grenades of a player who leaves', () => {
+    const w = lane();
+    w.update(STEP, aim(w, w.players[1].x, w.players[1].y));
+    expect(w.grenades).toHaveLength(1);
+    w.removePlayer(0);
+    expect(w.grenades).toHaveLength(0);
+  });
+
+  it('copies grenades in flight and grenade ammo to the guest', () => {
+    const host = lane();
+    host.update(STEP, aim(host, host.players[1].x, host.players[1].y));
+    const msg = parseHostMessage(encode({ t: 'snap', snap: host.snapshot([]) }), host.items.length, 2);
+    const guest = lane();
+    if (msg?.t === 'snap') guest.applySnapshot(msg.snap);
+    expect(guest.grenades.map((g) => [g.id, g.x, g.y])).toEqual(host.grenades.map((g) => [g.id, g.x, g.y]));
+    expect(guest.players[0].ammo.grenades).toBe(3);
   });
 });

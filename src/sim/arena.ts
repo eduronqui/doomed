@@ -5,7 +5,7 @@ import { Grid } from './grid';
 import type { LevelData } from './level';
 import { Rng } from './rng';
 import { angleDiff, clamp, dirFromAngle, dist, rayCircle, type Dir } from './types';
-import { MIN_PLAYERS, type Slot } from './players';
+import { HOST_SLOT, MIN_PLAYERS, type Slot } from './players';
 import { IDLE_INPUT, type Input } from './world';
 
 export type { Slot } from './players';
@@ -22,9 +22,17 @@ const SPAWN_ARMOR = 0;
 const SPAWN_BULLETS = 40;
 const MELEE_ARC = 0.9;
 const PICKUP_REACH = 0.45;
-const ITEM_RESPAWN: Partial<Record<ItemKind, number>> = { shotgun: 20, rotary: 30, sphere: 45, armor: 30 };
+const ITEM_RESPAWN: Partial<Record<ItemKind, number>> = { shotgun: 20, rotary: 30, sphere: 45, armor: 30, launcher: 45 };
+const LAUNCHER_GRENADES = 4;
+const GRENADE_HIT = 0.15;
+export const MAX_GRENADES = 32;
 const DEFAULT_RESPAWN = 15;
-const ARENA_ITEMS: ReadonlySet<ItemKind> = new Set<ItemKind>(['stimpack', 'medkit', 'armor', 'sphere', 'clip', 'shells', 'shotgun', 'rotary']);
+const WEAPON_PICKUP_AMMO: Record<'shotgun' | 'rotary' | 'launcher', { type: AmmoType; amount: number }> = {
+  shotgun: { type: 'shells', amount: 8 },
+  rotary: { type: 'bullets', amount: 20 },
+  launcher: { type: 'grenades', amount: LAUNCHER_GRENADES },
+};
+const ARENA_ITEMS: ReadonlySet<ItemKind> = new Set<ItemKind>(['stimpack', 'medkit', 'armor', 'sphere', 'clip', 'shells', 'shotgun', 'rotary', 'launcher']);
 
 /** Picks the first start, then each time the start farthest from the ones already taken, so 2 players begin in opposite corners and 4 in all four. */
 export function spreadStarts<T extends { x: number; y: number }>(starts: readonly T[], count: number): T[] {
@@ -71,6 +79,16 @@ export interface ArenaItem {
   respawn: number;
 }
 
+export interface ArenaGrenade {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  owner: Slot;
+  travel: number;
+}
+
 export interface ArenaDeco {
   kind: DecoKind;
   x: number;
@@ -81,8 +99,10 @@ export type ArenaEvent =
   | { type: 'sound'; sound: SoundId; x: number; y: number }
   | { type: 'tracer'; x1: number; y1: number; x2: number; y2: number; slot: Slot }
   | { type: 'damage'; x: number; y: number; amount: number; slot: Slot }
-  | { type: 'effect'; effect: 'blood' | 'puff'; x: number; y: number }
+  | { type: 'effect'; effect: ArenaEffect; x: number; y: number }
   | { type: 'message'; slot: Slot | null; text: string };
+
+export type ArenaEffect = 'blood' | 'puff' | 'explosion';
 
 export type ArenaStatus = 'playing' | 'over';
 
@@ -94,6 +114,7 @@ export interface PlayerState {
   armor: number;
   bullets: number;
   shells: number;
+  grenades: number;
   weapons: WeaponId[];
   weapon: WeaponId;
   alive: boolean;
@@ -113,6 +134,7 @@ export interface ArenaSnapshot {
   winner: Slot | null;
   players: PlayerState[];
   items: boolean[];
+  grenades: { id: number; x: number; y: number }[];
   events: ArenaEvent[];
 }
 
@@ -121,6 +143,8 @@ export class ArenaWorld {
   readonly players: readonly ArenaPlayer[];
   readonly items: ArenaItem[] = [];
   readonly decos: ArenaDeco[] = [];
+  grenades: ArenaGrenade[] = [];
+  private nextGrenade = 1;
   readonly spawns: { x: number; y: number }[];
   readonly revealedRooms = new Set<number>();
   readonly fragLimit: FragLimit;
@@ -215,6 +239,7 @@ export class ArenaWorld {
       armor: p.armor,
       bullets: p.ammo.bullets,
       shells: p.ammo.shells,
+      grenades: p.ammo.grenades,
       weapons: [...p.weapons],
       weapon: p.weapon,
       alive: p.alive,
@@ -233,6 +258,7 @@ export class ArenaWorld {
       winner: this.winner,
       players: this.players.map(state),
       items: this.items.map((i) => i.respawn === 0),
+      grenades: this.grenades.map((g) => ({ id: g.id, x: g.x, y: g.y })),
       events,
     };
   }
@@ -251,7 +277,7 @@ export class ArenaWorld {
         dir: dirFromAngle(s.angle),
         health: s.health,
         armor: s.armor,
-        ammo: { bullets: s.bullets, shells: s.shells },
+        ammo: { ...p.ammo, bullets: s.bullets, shells: s.shells, grenades: s.grenades },
         weapons: new Set(s.weapons),
         weapon: s.weapon,
         alive: s.alive,
@@ -268,6 +294,7 @@ export class ArenaWorld {
     snap.items.forEach((present, i) => {
       this.items[i].respawn = present ? 0 : 1;
     });
+    this.grenades = snap.grenades.map((g) => ({ ...g, vx: 0, vy: 0, owner: HOST_SLOT, travel: 0 }));
   }
 
   drainEvents(): ArenaEvent[] {
@@ -281,6 +308,43 @@ export class ArenaWorld {
     this.time += dt;
     for (const item of this.items) if (item.respawn > 0) item.respawn = Math.max(0, item.respawn - dt);
     for (const p of this.players) if (!p.left) this.updatePlayer(p, dt, inputs[p.slot] ?? IDLE_INPUT);
+    this.updateGrenades(dt);
+  }
+
+  /** Grenades fly over crates, burst on a wall, on a player other than the thrower, or at the end of their range. */
+  private updateGrenades(dt: number): void {
+    const spec = WEAPONS.launcher.projectile!;
+    for (const g of [...this.grenades]) {
+      if (this.status !== 'playing') return;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      g.travel += spec.speed * dt;
+      if (this.grid.isOpaque(Math.floor(g.x), Math.floor(g.y))) {
+        g.x -= g.vx * dt;
+        g.y -= g.vy * dt;
+        this.detonate(g, null);
+        continue;
+      }
+      const hit = this.players.find((o) => o.slot !== g.owner && o.alive && dist(g.x, g.y, o.x, o.y) < o.r + GRENADE_HIT);
+      if (hit) this.detonate(g, hit);
+      else if (g.travel >= WEAPONS.launcher.range) this.detonate(g, null);
+    }
+  }
+
+  private detonate(g: ArenaGrenade, hit: ArenaPlayer | null): void {
+    this.grenades = this.grenades.filter((o) => o !== g);
+    const thrower = this.players[g.owner];
+    if (hit) this.damage(hit, this.rng.int(WEAPONS.launcher.damage[0], WEAPONS.launcher.damage[1]), thrower);
+    const blast = WEAPONS.launcher.projectile!.blast!;
+    this.effect('explosion', g.x, g.y);
+    this.sound('explode', g.x, g.y);
+    for (const p of this.players) {
+      if (!p.alive) continue;
+      const d = dist(g.x, g.y, p.x, p.y);
+      if (d >= blast.radius || !this.grid.lineOfFire(g.x, g.y, p.x, p.y)) continue;
+      const amount = Math.round(blast.damage * (1 - d / blast.radius));
+      if (amount > 0) this.damage(p, amount, thrower);
+    }
   }
 
   /** A player who leaves keeps their slot and frags for the final score, but is out of play. With fewer than 2 players left, the last one wins. */
@@ -289,6 +353,7 @@ export class ArenaWorld {
     if (!p || p.left) return;
     p.left = true;
     p.alive = false;
+    this.grenades = this.grenades.filter((g) => g.owner !== slot);
     p.moving = false;
     p.flash = 0;
     this.message(null, `${p.name} left the match.`);
@@ -388,6 +453,13 @@ export class ArenaWorld {
     if (w.ammo) p.ammo[w.ammo]--;
     this.sound(w.sound, p.x, p.y);
     const targets = this.others(p).filter((o) => o.alive);
+    if (w.kind === 'projectile') {
+      if (this.grenades.length >= MAX_GRENADES) return;
+      const a = p.angle + this.rng.range(-w.spread, w.spread);
+      const speed = w.projectile!.speed;
+      this.grenades.push({ id: this.nextGrenade++, x: p.x + Math.cos(a) * 0.5, y: p.y + Math.sin(a) * 0.5, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, owner: p.slot, travel: 0 });
+      return;
+    }
     if (w.ammo === null) {
       const reach = (o: ArenaPlayer): number => dist(p.x, p.y, o.x, o.y) - o.r;
       const inReach = targets.filter(
@@ -446,8 +518,13 @@ export class ArenaWorld {
     target.alive = false;
     target.respawn = RESPAWN_TIME;
     target.moving = false;
-    attacker.frags++;
     this.sound('playerDeath', target.x, target.y);
+    if (attacker === target) {
+      target.frags = Math.max(0, target.frags - 1);
+      this.message(null, `${target.name} blew themselves up.`);
+      return;
+    }
+    attacker.frags++;
     this.message(null, `${attacker.name} fragged ${target.name}.`);
     if (attacker.frags >= this.fragLimit) {
       this.status = 'over';
@@ -489,9 +566,10 @@ export class ArenaWorld {
         if (!this.giveAmmo(p, 'shells', 8)) return;
         break;
       case 'shotgun':
-      case 'rotary': {
+      case 'rotary':
+      case 'launcher': {
         const isNew = !p.weapons.has(item.kind);
-        const gave = this.giveAmmo(p, item.kind === 'shotgun' ? 'shells' : 'bullets', item.kind === 'shotgun' ? 8 : 20);
+        const gave = this.giveAmmo(p, WEAPON_PICKUP_AMMO[item.kind].type, WEAPON_PICKUP_AMMO[item.kind].amount);
         if (!isNew && !gave) return;
         p.weapons.add(item.kind);
         if (isNew) p.weapon = item.kind;
@@ -501,7 +579,7 @@ export class ArenaWorld {
         return;
     }
     item.respawn = ITEM_RESPAWN[item.kind] ?? DEFAULT_RESPAWN;
-    this.sound(item.kind === 'shotgun' || item.kind === 'rotary' ? 'weapon' : item.kind === 'sphere' ? 'powerup' : 'pickup', item.x, item.y);
+    this.sound(item.kind in WEAPON_PICKUP_AMMO ? 'weapon' : item.kind === 'sphere' ? 'powerup' : 'pickup', item.x, item.y);
     this.message(p.slot, `You picked up ${ITEM_NAMES[item.kind]}.`);
   }
 
@@ -515,7 +593,7 @@ export class ArenaWorld {
     this.events.push({ type: 'sound', sound, x, y });
   }
 
-  private effect(effect: 'blood' | 'puff', x: number, y: number): void {
+  private effect(effect: ArenaEffect, x: number, y: number): void {
     this.events.push({ type: 'effect', effect, x, y });
   }
 

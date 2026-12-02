@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { ARENA } from '../levels/arena';
-import { ArenaWorld, type ArenaEvent, type ArenaPlayer, type FragLimit } from '../sim/arena';
+import { arenaFor, type ArenaDef } from '../levels/arena';
+import { ArenaWorld, type ArenaEffect, type ArenaEvent, type ArenaPlayer, type FragLimit } from '../sim/arena';
 import { HOST_SLOT, teamOf, type Slot } from '../sim/players';
 import { IDLE_INPUT, type Input } from '../sim/world';
 import { dist } from '../sim/types';
@@ -30,8 +30,8 @@ const MAX_PENDING_EVENTS = 200;
 const RATE_WINDOW = 1;
 const RATE_SOFT = 120;
 const RATE_HARD = 600;
-const FX_FRAMES = 3;
-const FX_TIME = 0.065;
+const FX_FRAMES: Record<ArenaEffect, number> = { blood: 3, puff: 3, explosion: 4 };
+const FX_TIME: Record<ArenaEffect, number> = { blood: 0.065, puff: 0.065, explosion: 0.09 };
 
 const HURT_TINT = 0xff9090;
 const OWN_TRACER = 0xfff0a0;
@@ -68,7 +68,9 @@ export class ArenaScene extends Phaser.Scene {
   private local: Slot = HOST_SLOT;
   private views: MarineView[] = [];
   private itemViews: Phaser.GameObjects.Image[] = [];
-  private fx: { sprite: Phaser.GameObjects.Image; name: 'blood' | 'puff'; age: number }[] = [];
+  private fx: { sprite: Phaser.GameObjects.Image; name: ArenaEffect; age: number }[] = [];
+  private grenadeViews = new Map<number, Phaser.GameObjects.Image>();
+  private arena!: ArenaDef;
   private tracers: { x1: number; y1: number; x2: number; y2: number; age: number; slot: Slot }[] = [];
   private staticLights: Light[] = [];
   private gfx!: Phaser.GameObjects.Graphics;
@@ -99,7 +101,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.world = new ArenaWorld(ARENA.load(), this.names, (Date.now() & 0xffff) + 1, this.fragLimit);
+    this.arena = arenaFor(this.names.length);
+    this.world = new ArenaWorld(this.arena.load(), this.names, (Date.now() & 0xffff) + 1, this.fragLimit);
+    this.grenadeViews = new Map();
     this.rates = new Map();
     this.views = [];
     this.itemViews = [];
@@ -116,7 +120,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const p of this.world.players) this.views.push(this.makeMarine(p));
     for (const it of this.world.items) this.itemViews.push(this.add.image(it.x * TILE, it.y * TILE - 4, ATLAS, key.item(it.kind)).setDepth(it.y * TILE));
     this.gfx = this.add.graphics().setDepth(OVERLAY_DEPTH - 10);
-    this.lighting = new Lighting(this, VIEW_W / ZOOM, VIEW_H / ZOOM, ARENA.darkness, OVERLAY_DEPTH);
+    this.lighting = new Lighting(this, VIEW_W / ZOOM, VIEW_H / ZOOM, this.arena.darkness, OVERLAY_DEPTH);
 
     const cam = this.cameras.main;
     cam.setZoom(ZOOM);
@@ -126,10 +130,10 @@ export class ArenaScene extends Phaser.Scene {
     cam.roundPixels = true;
 
     this.setupInput();
-    this.deps.hud.reset(this.world, ARENA.title);
+    this.deps.hud.reset(this.world, this.arena.title);
     this.deps.hud.setTip(null, null);
     this.updateScore();
-    this.deps.music.play(ARENA.music);
+    this.deps.music.play(this.arena.music);
     this.deps.hud.message(`${this.names.map((n, slot) => `${n} (${teamOf(slot).id})`).join(', ')}. First to ${this.world.fragLimit} frags wins.`, 'info', 0);
 
     if (import.meta.env.DEV) (window as unknown as { __arena: unknown }).__arena = { world: this.world, scene: this };
@@ -212,7 +216,7 @@ export class ArenaScene extends Phaser.Scene {
   private setupInput(): void {
     const kb = this.input.keyboard!;
     kb.enabled = true;
-    this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ONE,TWO,THREE,FOUR,Q,M,N,ESC') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ONE,TWO,THREE,FOUR,FIVE,Q,M,N,ESC') as Record<string, Phaser.Input.Keyboard.Key>;
     kb.addCapture('SPACE,UP,DOWN,LEFT,RIGHT');
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
@@ -225,6 +229,7 @@ export class ArenaScene extends Phaser.Scene {
     this.keys.TWO.on('down', () => (this.slotQueued = 2));
     this.keys.THREE.on('down', () => (this.slotQueued = 3));
     this.keys.FOUR.on('down', () => (this.slotQueued = 4));
+    this.keys.FIVE.on('down', () => (this.slotQueued = 5));
     this.keys.Q.on('down', () => (this.wheel += 1));
     this.keys.M.on('down', () => this.deps.sfx.toggleMute());
     this.keys.N.on('down', () => this.deps.music.toggle());
@@ -415,6 +420,7 @@ export class ArenaScene extends Phaser.Scene {
         break;
       case 'effect': {
         const sprite = this.add.image(e.x * TILE, e.y * TILE - (e.effect === 'blood' ? 10 : 6), ATLAS, key.fx(e.effect, 0)).setDepth(e.y * TILE + 20);
+        if (e.effect === 'explosion') sprite.setBlendMode(Phaser.BlendModes.ADD);
         this.fx.push({ sprite, name: e.effect, age: 0 });
         break;
       }
@@ -470,13 +476,31 @@ export class ArenaScene extends Phaser.Scene {
       } else v.muzzle.setVisible(false);
     });
     w.items.forEach((it, i) => this.itemViews[i].setVisible(it.respawn === 0));
+    const live = new Set<number>();
+    for (const g of w.grenades) {
+      live.add(g.id);
+      let img = this.grenadeViews.get(g.id);
+      if (!img) {
+        img = this.add.image(0, 0, ATLAS, key.fx('grenade', 0));
+        this.grenadeViews.set(g.id, img);
+      }
+      img
+        .setFrame(key.fx('grenade', Math.floor(w.time / 0.08) % 2))
+        .setPosition(g.x * TILE, g.y * TILE - 12)
+        .setDepth(g.y * TILE + 12);
+    }
+    for (const [id, img] of this.grenadeViews) {
+      if (live.has(id)) continue;
+      img.destroy();
+      this.grenadeViews.delete(id);
+    }
   }
 
   private updateFx(dt: number): void {
     for (const f of this.fx) {
       f.age += dt;
-      const frame = Math.floor(f.age / FX_TIME);
-      if (frame >= FX_FRAMES) f.sprite.destroy();
+      const frame = Math.floor(f.age / FX_TIME[f.name]);
+      if (frame >= FX_FRAMES[f.name]) f.sprite.destroy();
       else f.sprite.setFrame(key.fx(f.name, frame));
     }
     this.fx = this.fx.filter((f) => f.sprite.active);
@@ -495,6 +519,9 @@ export class ArenaScene extends Phaser.Scene {
     const lights: Light[] = [{ x: me.x, y: me.y, r: me.flash > 0 ? 7.5 : 5.2, a: 0.95, color: [255, 220, 160], glow: me.flash > 0 ? 0.25 : 0 }];
     for (const other of this.world.others(me)) {
       if (other.alive) lights.push({ x: other.x, y: other.y, r: other.flash > 0 ? 6 : 3, a: 0.8, color: [255, 220, 160], glow: other.flash > 0 ? 0.25 : 0 });
+    }
+    for (const f of this.fx) {
+      if (f.name === 'explosion') lights.push({ x: f.sprite.x / TILE, y: f.sprite.y / TILE, r: 6, a: 1, color: [255, 150, 50], glow: 0.6 * (1 - f.age / 0.36) });
     }
     lights.push(...this.staticLights);
     this.lighting.render(this.cameras.main.worldView, lights, this.world.time);
