@@ -13,6 +13,7 @@ Plans and design notes for multiplayer. The rules of the built versus mode are i
 | Limit of 20 rooms or joins per address in 10 minutes | Built |
 | Frag count on screen and respawn countdown | Built |
 | Player count in one place (`src/sim/players.ts`); the rules work for any number of players | Built |
+| Runtime flag: the Worker variable `VERSUS` closes the signaling routes and hides the menu entry when off ([README](../README.md#versus-on-or-off-versus-flag)) | Built |
 | [More players in versus (up to 4)](#more-players-in-versus-up-to-4) | Planned, next |
 | [Host migration](#host-migration): a guest becomes the host when the host leaves | Planned, after 4 players |
 | [Merge into main](#merging-versus-into-main): Cloudflare hosting for main, one Marine look everywhere | Planned |

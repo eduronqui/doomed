@@ -59,6 +59,22 @@ export function takeAction(times: readonly number[], now: number): { allowed: bo
   return { allowed: true, times: [...recent, now] };
 }
 
+export const FLAGS_PATH = '/api/flags';
+
+export interface Flags {
+  versus: boolean;
+}
+
+/** Deny by default. A dashboard var of type JSON gives `true`; one of type Text gives the string "true". Anything else, a typo or a missing var keeps versus off. */
+export function versusEnabled(value: unknown): boolean {
+  return value === true || value === 'true';
+}
+
+export function parseFlags(raw: unknown): Flags {
+  const versus = raw !== null && typeof raw === 'object' && (raw as Record<string, unknown>).versus === true;
+  return { versus };
+}
+
 export function otherRole(role: SignalRole): SignalRole {
   return role === 'host' ? 'guest' : 'host';
 }

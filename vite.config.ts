@@ -45,6 +45,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/signal': { target: 'http://localhost:8787', ws: true },
+      '/api': { target: 'http://localhost:8787' },
     },
     headers: {
       'X-Content-Type-Options': 'nosniff',

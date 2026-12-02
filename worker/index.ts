@@ -1,4 +1,4 @@
-import { cleanCode, encodeSignal, isAllowedOrigin, randomCode, type SignalRole } from '../src/net/signal';
+import { FLAGS_PATH, cleanCode, encodeSignal, isAllowedOrigin, randomCode, versusEnabled, type Flags, type SignalRole } from '../src/net/signal';
 
 export { Room } from './room';
 export { Limiter } from './limiter';
@@ -24,6 +24,12 @@ function tooMany(): Response {
   return new Response(null, { status: 101, webSocket: client });
 }
 
+function flags(request: Request, env: Env): Response {
+  if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET' } });
+  const body: Flags = { versus: versusEnabled(env.VERSUS) };
+  return Response.json(body, { headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 function roomRequest(request: Request, role: SignalRole, code: string): Request {
   return new Request(`https://room/?role=${role}&code=${code}`, request);
 }
@@ -31,6 +37,8 @@ function roomRequest(request: Request, role: SignalRole, code: string): Request 
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === FLAGS_PATH) return flags(request, env);
+    if (!versusEnabled(env.VERSUS)) return new Response('Not found', { status: 404 });
     if (url.pathname !== '/signal/host' && url.pathname !== '/signal/join') return new Response('Not found', { status: 404 });
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     if (!isAllowedOrigin(request.headers.get('Origin'), request.url)) return new Response('Forbidden', { status: 403 });

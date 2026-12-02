@@ -11,6 +11,9 @@ import { Screens } from './ui/screens';
 import { TouchControls } from './ui/touch';
 import { bindCollapse } from './ui/collapse';
 import { mountInstallHint } from './ui/install';
+import { loadFlags } from './net/flags';
+
+const flags = loadFlags(window.fetch.bind(window));
 
 class BootScene extends Phaser.Scene {
   constructor() {
@@ -45,8 +48,10 @@ class BootScene extends Phaser.Scene {
       bindCollapse(document.getElementById('console')!, document.getElementById('console-toggle')!, 'doomed.logCollapsed', true);
       mountInstallHint();
     }
-    const deps: GameDeps = { sfx, music: new Music(sfx), hud: new Hud(canvases), screens: new Screens(sfx), touch };
-    this.scene.start('game', { deps });
+    void flags.then(({ versus }) => {
+      const deps: GameDeps = { sfx, music: new Music(sfx), hud: new Hud(canvases), screens: new Screens(sfx), touch, versus };
+      this.scene.start('game', { deps });
+    });
   }
 }
 

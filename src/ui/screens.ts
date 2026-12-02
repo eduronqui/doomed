@@ -271,17 +271,15 @@ export class Screens {
     input.focus();
   }
 
-  mainMenu(save: { blurb: string } | null, onContinue: () => void, onNew: () => void, onVersus: () => void): void {
+  mainMenu(save: { blurb: string } | null, onContinue: () => void, onNew: () => void, onVersus: (() => void) | null): void {
     const logo = drawLogo();
     logo.className = 'logo';
     logo.setAttribute('role', 'img');
     logo.setAttribute('aria-label', 'DOOMED');
     const box = el('div', undefined, 'picker');
     if (save) box.append(this.choice('Continue', save.blurb, 'diff current', onContinue));
-    box.append(
-      this.choice('New game', save ? 'Replaces your saved game when the level starts.' : 'Start the episode.', save ? 'diff' : 'diff current', onNew),
-      this.choice('Versus', 'Two players online. First to 10 frags wins.', 'diff', onVersus),
-    );
+    box.append(this.choice('New game', save ? 'Replaces your saved game when the level starts.' : 'Start the episode.', save ? 'diff' : 'diff current', onNew));
+    if (onVersus) box.append(this.choice('Versus', 'Two players online. First to 10 frags wins.', 'diff', onVersus));
     this.show([logo, box], null);
   }
 

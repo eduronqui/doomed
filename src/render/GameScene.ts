@@ -20,9 +20,6 @@ import { parseDevParams } from './devParams';
 import { ControlMixer } from './input';
 import type { TouchControls } from '../ui/touch';
 import { RAISE, drawLowShadows, drawRaisedRow, rowHasHeight } from './heights';
-import { PeerLink, type Link } from '../net/peer';
-import { guestHandshake, hostHandshake } from '../net/handshake';
-import type { Role } from './ArenaScene';
 import { ATLAS, FLOOR_VARIANTS, WALL_VARIANTS, key } from './atlas';
 
 export const VIEW_W = 1024;
@@ -47,6 +44,7 @@ export interface GameDeps {
   hud: Hud;
   screens: Screens;
   touch: TouchControls;
+  versus: boolean;
 }
 
 interface Fx {
@@ -246,7 +244,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (dev.versus) {
         const role = dev.versus;
-        void import('../net/localLink').then(({ LocalLink }) => this.startLocalVersus(new LocalLink(role), role));
+        void Promise.all([import('./versus'), import('../net/localLink')]).then(([versus, { LocalLink }]) => versus.startLocalVersus(this, this.deps, new LocalLink(role), role));
         return;
       }
       (window as unknown as { __doomed: { world: World; scene: Phaser.Scene } }).__doomed = { world: this.world, scene: this };
@@ -276,7 +274,7 @@ export class GameScene extends Phaser.Scene {
           this.restart(savedDifficulty, save.level, save.carry);
         },
         showTitle,
-        () => this.openVersus(),
+        this.deps.versus ? () => void import('./versus').then((versus) => versus.openVersus(this, this.deps)) : null,
       );
     }
   }
@@ -290,53 +288,6 @@ export class GameScene extends Phaser.Scene {
     };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
-  }
-
-  private openVersus(): void {
-    this.deps.sfx.unlock();
-    const kb = this.input.keyboard!;
-    kb.enabled = false;
-    kb.disableGlobalCapture();
-    let link: PeerLink | null = null;
-    const start = (l: Link, role: Role, names: string[]): void => {
-      kb.enabled = true;
-      kb.enableGlobalCapture();
-      this.deps.screens.hide();
-      this.deps.music.stop();
-      this.scene.start('arena', { deps: this.deps, link: l, role, names });
-    };
-    this.deps.screens.versus({
-      host: (name, onFail) => {
-        link?.close();
-        const made = PeerLink.host(window.location);
-        link = made.link;
-        made.link.onFail = onFail;
-        hostHandshake(made.link, name, (names) => start(made.link, 'host', names));
-        return made.code;
-      },
-      join: (name, code, onFail) => {
-        link?.close();
-        const made = PeerLink.join(code, window.location);
-        link = made.link;
-        made.link.onFail = onFail;
-        guestHandshake(made.link, name, (names) => start(made.link, 'guest', names));
-        return made.joined;
-      },
-      back: () => {
-        link?.close();
-        kb.enabled = true;
-        kb.enableGlobalCapture();
-        this.scene.restart({ deps: this.deps });
-      },
-    });
-  }
-
-  private startLocalVersus(link: Link, role: 'host' | 'join'): void {
-    const go = (names: string[]): void => {
-      this.scene.start('arena', { deps: this.deps, link, role: role === 'host' ? 'host' : 'guest', names });
-    };
-    if (role === 'host') hostHandshake(link, 'Host', go);
-    else guestHandshake(link, 'Guest', go);
   }
 
   private beginPlay(): void {
