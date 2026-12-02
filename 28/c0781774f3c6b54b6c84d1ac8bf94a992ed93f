@@ -1,0 +1,19 @@
+src/render/ArenaScene.ts
+  s_2a8c7c78ee9362::t_d0218e2c1a112e 14,40,88,126,262,266-274,277-278,281-285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28c0781774f3c6b54b6c84d1ac8bf94a992ed93f",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
