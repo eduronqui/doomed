@@ -1,0 +1,27 @@
+src/net/protocol.ts
+  s_2a8c7c78ee9362::t_61c85d8984604b 92,107
+src/render/ArenaScene.ts
+  s_2a8c7c78ee9362::t_69ee7066cd3e4d 3,126,401-404
+src/sim/arena.ts
+  s_2a8c7c78ee9362::t_08b899586c01da 13-19,52,91,115,123-125,172,211,248,271-288,328,440
+tests/arena.test.ts
+  s_2a8c7c78ee9362::t_e45bf30de62218 3,187-262
+tests/protocol.test.ts
+  s_2a8c7c78ee9362::t_3b069e4e66b138 54,66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4651a87f2a37e26dee83e10fabd7e55cc95b4898",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
