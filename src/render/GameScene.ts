@@ -17,6 +17,7 @@ import type { Music } from './music';
 import { TILE, WALL_HEIGHT } from './art/tiles';
 import { Lighting, type Light } from './lighting';
 import { parseDevParams } from './devParams';
+import { ControlMixer } from './input';
 import type { TouchControls } from '../ui/touch';
 import { RAISE, drawLowShadows, drawRaisedRow, rowHasHeight } from './heights';
 import { ATLAS, FLOOR_VARIANTS, WALL_VARIANTS, key } from './atlas';
@@ -145,10 +146,7 @@ export class GameScene extends Phaser.Scene {
   private saveEnabled = true;
   private difficulty: Difficulty = DEFAULT_DIFFICULTY;
   private firing = false;
-  private aimByKeys = false;
-  private keyAim = 0;
-  private lastPointer = { x: -1, y: -1 };
-  private lastMove = { x: 0, y: 0 };
+  private readonly controls = new ControlMixer();
   private revealCount = -1;
   private walls: { img: Phaser.GameObjects.Image; rooms: number[] }[] = [];
   private closetCovers: Phaser.GameObjects.Image[] = [];
@@ -200,7 +198,7 @@ export class GameScene extends Phaser.Scene {
     this.staticLights = [];
     this.paused = false;
     this.ended = false;
-    this.aimByKeys = false;
+    this.controls.reset();
     this.endTimer = 0;
 
     this.buildMap();
@@ -666,29 +664,22 @@ export class GameScene extends Phaser.Scene {
     const ptr = this.input.activePointer;
     const wp = cam.getWorldPoint(ptr.x, ptr.y);
     const touch = this.deps.touch.read();
-    const keyX = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
-    const keyY = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
-    const moveX = keyX || touch.moveX;
-    const moveY = keyY || touch.moveY;
-    const mouseFire = this.firing && ptr.leftButtonDown();
-    const pointerMoved = ptr.x !== this.lastPointer.x || ptr.y !== this.lastPointer.y;
-    this.lastPointer = { x: ptr.x, y: ptr.y };
-    const moveChanged = (moveX !== 0 || moveY !== 0) && (moveX !== this.lastMove.x || moveY !== this.lastMove.y);
-    this.lastMove = { x: moveX, y: moveY };
-    if (mouseFire || pointerMoved) this.aimByKeys = false;
-    else if (moveChanged) this.aimByKeys = true;
-    if (touch.isAiming) {
-      this.aimByKeys = true;
-      this.keyAim = touch.aimAngle;
-    } else if (this.aimByKeys && (moveX !== 0 || moveY !== 0)) this.keyAim = Math.atan2(moveY, moveX);
+    const c = this.controls.mix({
+      keyX: (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
+      keyY: (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
+      sticks: touch,
+      pointer: { x: ptr.x, y: ptr.y },
+      mouseFire: this.firing && ptr.leftButtonDown(),
+      fireKey: k.SPACE.isDown,
+    });
     const p = this.world.player;
     const input: Input = {
       ...IDLE_INPUT,
-      moveX,
-      moveY,
-      aimX: this.aimByKeys ? p.x + Math.cos(this.keyAim) : wp.x / TILE,
-      aimY: this.aimByKeys ? p.y + Math.sin(this.keyAim) : this.aimRow(wp.x, wp.y),
-      fire: mouseFire || k.SPACE.isDown || touch.isFiring,
+      moveX: c.moveX,
+      moveY: c.moveY,
+      aimX: c.aimAngle === null ? wp.x / TILE : p.x + Math.cos(c.aimAngle),
+      aimY: c.aimAngle === null ? this.aimRow(wp.x, wp.y) : p.y + Math.sin(c.aimAngle),
+      fire: c.fire,
       use: this.useQueued || touch.isUsing,
       weaponSlot: this.slotQueued,
       cycleWeapon: this.wheel,
