@@ -37,11 +37,11 @@ export function openVersus(scene: Phaser.Scene, deps: GameDeps): void {
       const room = new HostRoom(window.location);
       const lobby = new HostLobby(name, maxPlayers);
       host = { room, lobby };
-      lobby.onChange = (view) => events.onLobby(view, lobby.canStart);
+      lobby.onChange = (view) => events.onLobby(view, lobby.canStart, lobby.connecting);
       room.onGuest = (_guest, link) => (lobby.isFull ? link.close() : lobby.add(link));
       room.onRoomClosed = () => events.onRoomClosed();
       return room.code.then((code) => {
-        events.onLobby(lobby.view, lobby.canStart);
+        events.onLobby(lobby.view, lobby.canStart, lobby.connecting);
         return code;
       });
     },
@@ -63,7 +63,7 @@ export function openVersus(scene: Phaser.Scene, deps: GameDeps): void {
       joinLobby(
         room.link,
         name,
-        (view) => events.onLobby(view, false),
+        (view) => events.onLobby(view, false, 0),
         (s) => start({ role: 'guest', names: s.names, local: s.slot, fragLimit: s.fragLimit, links: new Map([[HOST_SLOT, room.link]]) }),
       );
       return room.joined.then(() => {

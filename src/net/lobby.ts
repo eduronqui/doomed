@@ -3,6 +3,9 @@ import { HOST_SLOT, MIN_PLAYERS, type Slot } from '../sim/players';
 import type { Link } from './peer';
 import { encode, parseClientMessage, parseHostMessage, sanitizeName, uniqueName } from './protocol';
 
+/** Longer than the 20-second connect timeout, so only a guest that connects but never sends its name hits it. */
+export const HELLO_TIMEOUT_MS = 30000;
+
 export interface LobbyView {
   names: string[];
   fragLimit: FragLimit;
@@ -21,11 +24,13 @@ interface Joined {
 
 /**
  * The host's lobby. A guest counts only after its link is open and it has sent its name.
+ * Until then it is connecting, and Start waits for it, so nobody is left out of a match.
  * The host decides the order, the names and the frag limit; guests only see them.
  */
 export class HostLobby {
   onChange: (view: LobbyView) => void = () => undefined;
   private readonly guests: Joined[] = [];
+  private readonly pending = new Map<Link, ReturnType<typeof setTimeout>>();
   private limit: FragLimit = FRAG_LIMIT;
   private started = false;
 
@@ -39,7 +44,11 @@ export class HostLobby {
   }
 
   get canStart(): boolean {
-    return !this.started && this.guests.length + 1 >= MIN_PLAYERS;
+    return !this.started && this.pending.size === 0 && this.guests.length + 1 >= MIN_PLAYERS;
+  }
+
+  get connecting(): number {
+    return this.pending.size;
   }
 
   get isFull(): boolean {
@@ -52,22 +61,35 @@ export class HostLobby {
   }
 
   add(link: Link): void {
+    if (this.started) return link.close();
     let named = false;
+    this.pending.set(
+      link,
+      setTimeout(() => link.close(), HELLO_TIMEOUT_MS),
+    );
     link.onMessage = (raw) => {
       if (named || this.started) return;
       const msg = parseClientMessage(raw, { x: 0, y: 0 });
       if (msg?.t !== 'hello') return;
       named = true;
+      this.settle(link);
       if (this.isFull) return link.close();
       this.guests.push({ name: uniqueName(msg.name, this.view.names), link });
       this.changed();
     };
     link.onClose = () => {
+      if (this.started) return;
+      this.settle(link);
       const i = this.guests.findIndex((g) => g.link === link);
-      if (i < 0 || this.started) return;
-      this.guests.splice(i, 1);
+      if (i >= 0) this.guests.splice(i, 1);
       this.changed();
     };
+    this.changed();
+  }
+
+  private settle(link: Link): void {
+    clearTimeout(this.pending.get(link));
+    this.pending.delete(link);
   }
 
   /** Fixes the slots in join order, tells each guest its slot, and hands the links to the match. */
@@ -87,7 +109,7 @@ export class HostLobby {
   }
 
   close(): void {
-    for (const g of this.guests) g.link.close();
+    for (const link of [...this.pending.keys(), ...this.guests.map((g) => g.link)]) link.close();
   }
 
   private changed(): void {

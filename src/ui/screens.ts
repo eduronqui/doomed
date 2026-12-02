@@ -12,7 +12,7 @@ import { teamOf } from '../sim/players';
 type Pick = (d: Difficulty) => void;
 
 export interface LobbyEvents {
-  onLobby(view: LobbyView, canStart: boolean): void;
+  onLobby(view: LobbyView, canStart: boolean, connecting: number): void;
   onFail(message: string): void;
   onRoomClosed(): void;
 }
@@ -235,11 +235,13 @@ export class Screens {
     let code = '';
     let view: LobbyView | null = null;
     let canStart = false;
+    let connecting = 0;
     let roomOpen = true;
     let note = '';
     const render = (): void => {
       if (!view) return;
-      const status = el('p', note || (canStart ? 'Press Start when every player is here.' : 'Waiting for players... Give them the code.'), 'lobby-status');
+      const waiting = connecting === 1 ? 'Waiting for 1 player to connect...' : `Waiting for ${connecting} players to connect...`;
+      const status = el('p', note || (connecting > 0 ? waiting : canStart ? 'Press Start when every player is here.' : 'Waiting for players... Give them the code.'), 'lobby-status');
       const box = el('div', undefined, 'picker');
       const limit = view.fragLimit;
       box.append(
@@ -256,7 +258,7 @@ export class Screens {
           true,
         ),
         this.choice(`First to ${limit} frags`, 'Press to change the frag limit.', 'diff', () => api.setFragLimit(nextFragLimit(limit)), true),
-        this.choice('Start', canStart ? 'Start the match with these players.' : 'Needs at least one other player.', canStart ? 'diff current' : 'diff', () => (canStart ? api.start() : undefined), true),
+        this.choice('Start', canStart ? 'Start the match with these players.' : connecting > 0 ? 'Waits until every player has connected.' : 'Needs at least one other player.', canStart ? 'diff current' : 'diff', () => (canStart ? api.start() : undefined), true),
         this.choice('Back', 'Close the room and return.', 'diff', api.back),
       );
       const parts = [el('h1', 'HOST'), el('div', roomOpen ? 'Your room code' : 'Room closed. Nobody else can join.', 'picker-title')];
@@ -265,10 +267,11 @@ export class Screens {
       this.show([...parts, playerList(view.names, api.maxPlayers), status, box], null);
     };
     const events: LobbyEvents = {
-      onLobby: (next, start) => {
+      onLobby: (next, start, pending) => {
         if (!onScreen()) return;
         view = next;
         canStart = start;
+        connecting = pending;
         note = '';
         render();
       },

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { HostLobby, joinLobby, type LobbyView } from '../src/net/lobby';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HELLO_TIMEOUT_MS, HostLobby, joinLobby, type LobbyView } from '../src/net/lobby';
 import type { Link } from '../src/net/peer';
 import { encode, parseHostMessage } from '../src/net/protocol';
 
@@ -26,6 +26,10 @@ class FakeLink implements Link {
 }
 
 describe('HostLobby', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('lists the host, then each guest after its hello, and tells every guest', () => {
     const lobby = new HostLobby('Host', 4);
     const views: LobbyView[] = [];
@@ -38,7 +42,7 @@ describe('HostLobby', () => {
     a.hello('Ana');
     b.hello('Bo');
     expect(lobby.view).toEqual({ names: ['Host', 'Ana', 'Bo'], fragLimit: 10 });
-    expect(views).toHaveLength(2);
+    expect(views).toHaveLength(4);
     expect(a.last()).toEqual({ t: 'lobby', names: ['Host', 'Ana', 'Bo'], fragLimit: 10 });
     expect(lobby.canStart).toBe(true);
   });
@@ -86,7 +90,7 @@ describe('HostLobby', () => {
   it('starts with the slots in join order, tells each guest its slot, and only once', () => {
     const lobby = new HostLobby('Host', 4);
     const [a, b, c] = [new FakeLink(), new FakeLink(), new FakeLink()];
-    for (const l of [a, b, c]) lobby.add(l);
+    for (const l of [a, b]) lobby.add(l);
     b.hello('Bo');
     a.hello('Ana');
     lobby.fragLimit = 6;
@@ -99,8 +103,51 @@ describe('HostLobby', () => {
     expect(b.last()).toEqual({ t: 'start', names: ['Host', 'Bo', 'Ana'], slot: 1, fragLimit: 6 });
     expect(a.last()).toEqual({ t: 'start', names: ['Host', 'Bo', 'Ana'], slot: 2, fragLimit: 6 });
     expect(lobby.start()).toBeNull();
-    c.hello('Late');
+    lobby.add(c);
+    expect(c.closed).toBe(true);
     expect(lobby.view.names).toEqual(['Host', 'Bo', 'Ana']);
+  });
+
+  it('waits for every guest that is still connecting before it can start', () => {
+    const lobby = new HostLobby('Host', 4);
+    const [a, b] = [new FakeLink(), new FakeLink()];
+    const counts: number[] = [];
+    lobby.onChange = () => counts.push(lobby.connecting);
+    lobby.add(a);
+    a.hello('Ana');
+    expect(lobby.canStart).toBe(true);
+    lobby.add(b);
+    expect(lobby.connecting).toBe(1);
+    expect(lobby.canStart).toBe(false);
+    expect(lobby.start()).toBeNull();
+    b.hello('Bo');
+    expect(lobby.connecting).toBe(0);
+    expect(lobby.canStart).toBe(true);
+    expect(counts).toEqual([1, 0, 1, 0]);
+  });
+
+  it('stops waiting for a guest whose link fails', () => {
+    const lobby = new HostLobby('Host', 4);
+    const [a, b] = [new FakeLink(), new FakeLink()];
+    lobby.add(a);
+    a.hello('Ana');
+    lobby.add(b);
+    b.close();
+    expect(lobby.connecting).toBe(0);
+    expect(lobby.canStart).toBe(true);
+  });
+
+  it('closes a guest that connects but never sends its name', () => {
+    vi.useFakeTimers();
+    const lobby = new HostLobby('Host', 4);
+    const [a, b] = [new FakeLink(), new FakeLink()];
+    lobby.add(a);
+    a.hello('Ana');
+    lobby.add(b);
+    vi.advanceTimersByTime(HELLO_TIMEOUT_MS);
+    expect(a.closed).toBe(false);
+    expect(b.closed).toBe(true);
+    expect(lobby.canStart).toBe(true);
   });
 
   it('does not start alone', () => {
