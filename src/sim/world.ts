@@ -1742,8 +1742,8 @@ export class World {
       const cx = Math.floor(pr.x);
       const cy = Math.floor(pr.y);
       if (pr.overCover ? this.grid.isOpaque(cx, cy) : this.grid.isShotBlocker(cx, cy)) {
-        pr.x -= pr.vx * dt * 0.5;
-        pr.y -= pr.vy * dt * 0.5;
+        pr.x -= pr.vx * dt;
+        pr.y -= pr.vy * dt;
         this.detonate(pr, null);
         continue;
       }

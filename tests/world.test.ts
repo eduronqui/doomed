@@ -903,3 +903,22 @@ describe('Exit switch', () => {
     expect(w.usableAction()).toBe('exit');
   });
 });
+
+describe('grenades and walls', () => {
+  it('a grenade that bursts on a wall does not hurt a monster on the other side', () => {
+    for (let shift = 0; shift < 0.2; shift += 0.02) {
+      const w = new World(parseLevel('t', '##########\n#P..#h...#\n##########'));
+      const husk = w.monsters[0];
+      const hp = husk.hp;
+      w.player.x += shift;
+      w.player.weapons.add('launcher');
+      w.player.weapon = 'launcher';
+      w.player.ammo.grenades = 1;
+      w.player.cooldown = 0;
+      for (let t = 0; t < 1; t += 1 / 60) w.update(1 / 60, { ...IDLE_INPUT, aimX: husk.x, aimY: husk.y, fire: t === 0 });
+      expect(w.player.ammo.grenades).toBe(0);
+      expect(w.projectiles).toHaveLength(0);
+      expect(husk.hp, `thrown from x + ${shift.toFixed(2)}`).toBe(hp);
+    }
+  });
+});
