@@ -413,3 +413,34 @@ describe('the grenade launcher', () => {
     expect(guest.players[0].ammo.grenades).toBe(3);
   });
 });
+
+describe('team colors for color blind players', () => {
+  const SIMULATE: Record<string, number[][]> = {
+    normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+    protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  };
+  const linear = (c: number): number => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  const lab = (tint: number, m: number[][]): number[] => {
+    const rgb = [16, 8, 0].map((s) => linear((tint >> s) & 255));
+    const [r, g, b] = m.map((row) => Math.min(1, Math.max(0, row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2])));
+    const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const [fx, fy, fz] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089].map(f);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  };
+  const closest = (m: number[][]): number => {
+    let best = Infinity;
+    for (let i = 0; i < MAX_PLAYERS; i++) for (let j = i + 1; j < MAX_PLAYERS; j++) best = Math.min(best, Math.hypot(...lab(TEAMS[i].tint, m).map((v, k) => v - lab(TEAMS[j].tint, m)[k])));
+    return best;
+  };
+
+  it('keeps every pair of team tints apart, also for deuteranopia and protanopia', () => {
+    expect(closest(SIMULATE.normal)).toBeGreaterThan(40);
+    expect(closest(SIMULATE.deuteranopia)).toBeGreaterThan(25);
+    expect(closest(SIMULATE.protanopia)).toBeGreaterThan(25);
+  });
+
+  it('uses green, blue, yellow and pink in join order', () => {
+    expect(TEAMS.map((t) => t.id)).toEqual(['green', 'blue', 'yellow', 'pink']);
+  });
+});

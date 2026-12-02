@@ -596,7 +596,7 @@ A room closes when the host leaves or starts the match, and after 5 minutes. A g
 Playing online shares your IP address with the host, with the DOOMED server, and with Cloudflare's STUN server that helps the browsers find each other. The host sees the address of every player; guests do not see each other's address. When a direct connection is not possible (most mobile data, strict home or office routers), the game sends the match through Cloudflare's TURN relay. Then the host does not see your address.
 
 **Rules**
-- The colors follow the join order: the host is **green**, then **blue**, **orange** and **purple**. Name labels, tracers and the score use the same colors.
+- The colors follow the join order: the host is **green**, then **blue**, **yellow** and **pink**. Name labels, tracers and the score use the same colors. The 4 colors stay apart for the common kinds of color blindness.
 - The first player to reach the frag limit wins. The score shows at the top of the screen, with each name and frag count in its color, and also in the side panel under the map.
 - The players start in different corners: with 2 players, opposite corners.
 - You start and respawn with 100 health, no armor, the knife, the sidearm and 40 bullets. A dead Marine respawns after 2.5 seconds at the start point farthest from the nearest living player. While you wait, a countdown shows "Respawn in 3, 2, 1".

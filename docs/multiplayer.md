@@ -28,7 +28,7 @@ Goal: 3 or 4 players in one versus match, free-for-all, with the same host-autho
 **Built.** The rules for players in [gameplay.md](gameplay.md#versus-up-to-4-players). To let players use it, set the Worker variable `MAX_PLAYERS` to 3 or 4. What the build changed from the plan below:
 - **Guest ids, not guest numbers 1 to 3.** The room gives each guest an id from a counter in its storage and never reuses one. A late signal for a guest who left can never reach a newer guest. The guest's slot in the match (1 to 3) is set by the host at Start, in join order.
 - **Guests keep their signaling socket open until Start**, so the room counts the players correctly. At Start the host closes its socket, which closes the room. That is how "no joining a match that has started" is enforced on the server.
-- **Colors are orange and purple**, not red and yellow: `0xc47a32` and `0x9468c4`, about as bright as green and blue.
+- **Colors are yellow and pink**, not red and yellow: `0xc8b030` and a dusty pink `0xc08ca2`. A first try with orange and purple made blue and purple almost the same color for deuteranopia (CIE ΔE 3). With yellow and pink the closest pair of all 4 tints stays at ΔE 41.6 for normal vision, 33.0 for deuteranopia and 32.2 for protanopia; a test checks it. A brighter pink (`0xc86aa8`) was too close to blue for protanopia (ΔE 16).
 - **Starts:** The Pit has a start in each corner. The first starts spread by distance (`spreadStarts`), so 2 players still begin in opposite corners.
 - **The Cross** (`src/levels/cross.map.ts`) is used for 3 or 4 players (`arenaFor`), The Pit for 2. Its center has the grenade launcher: 4 grenades, back after 45 seconds, the blast hurts the thrower, a self-kill costs a frag. Grenades in flight are part of the snapshot (at most 32). A grenade bursts outside the wall it hits, so its blast never reaches through that wall.
 - **Start waits for every guest** that is still connecting (`HostLobby.connecting`). A guest that connects but never sends its name is closed after 30 seconds, so it cannot block Start.
@@ -111,7 +111,7 @@ Still to do:
 | 2. Room with up to 3 guests and guest numbers, with tests | Medium |
 | 3. Host with one link per guest | Medium |
 | 4. Lobby with names and Start | Small |
-| 5. Orange and purple Marines, scoreboard list | Small, no new art |
+| 5. Yellow and pink Marines, scoreboard list | Small, no new art |
 | 6. Larger arena for 4, hand-drawn, draft first | Medium |
 
 Steps 1 to 4 already allow a 3-player match in The Pit with 2 extra starts.

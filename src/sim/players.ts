@@ -4,8 +4,8 @@ export const MAX_PLAYERS = 4;
 export const TEAMS = [
   { id: 'green', tint: 0x6fa056, color: '#30d030' },
   { id: 'blue', tint: 0x5c83cb, color: '#4a9aff' },
-  { id: 'orange', tint: 0xc47a32, color: '#ff9a3a' },
-  { id: 'purple', tint: 0x9468c4, color: '#c690ff' },
+  { id: 'yellow', tint: 0xc8b030, color: '#ffd84a' },
+  { id: 'pink', tint: 0xc08ca2, color: '#ff9ccc' },
 ] as const;
 
 export type Team = (typeof TEAMS)[number];
