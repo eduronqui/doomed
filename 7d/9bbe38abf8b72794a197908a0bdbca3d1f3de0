@@ -1,0 +1,22 @@
+README.md
+  h_c8144e9885d225 7,240,242-266
+index.html
+  h_c8144e9885d225 23-24,32
+package.json
+  h_c8144e9885d225 12-13
+scripts/deploy.mjs
+  h_c8144e9885d225 66-68,72,81
+wrangler.jsonc
+  h_c8144e9885d225 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7d9bbe38abf8b72794a197908a0bdbca3d1f3de0",
+  "prompts": {},
+  "humans": {
+    "h_c8144e9885d225": {
+      "author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
