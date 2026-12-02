@@ -26,6 +26,17 @@ const ITEM_RESPAWN: Partial<Record<ItemKind, number>> = { shotgun: 20, rotary: 3
 const DEFAULT_RESPAWN = 15;
 const ARENA_ITEMS: ReadonlySet<ItemKind> = new Set<ItemKind>(['stimpack', 'medkit', 'armor', 'sphere', 'clip', 'shells', 'shotgun', 'rotary']);
 
+/** Picks the first start, then each time the start farthest from the ones already taken, so 2 players begin in opposite corners and 4 in all four. */
+export function spreadStarts<T extends { x: number; y: number }>(starts: readonly T[], count: number): T[] {
+  const picked: T[] = starts.slice(0, Math.min(1, count));
+  while (picked.length < count) {
+    const gap = (s: T): number => Math.min(...picked.map((p) => dist(s.x, s.y, p.x, p.y)));
+    const free = starts.filter((s) => !picked.includes(s));
+    picked.push(free.reduce((best, s) => (gap(s) > gap(best) ? s : best)));
+  }
+  return picked;
+}
+
 export interface ArenaPlayer {
   slot: Slot;
   name: string;
@@ -142,7 +153,8 @@ export class ArenaWorld {
       }
     }
     for (let r = 0; r < this.grid.rooms.length; r++) if (this.grid.rooms[r] >= 0) this.revealedRooms.add(this.grid.rooms[r]);
-    this.players = names.map((name, slot) => this.makePlayer(slot, name, this.spawns[slot]));
+    const starts = spreadStarts(this.spawns, names.length);
+    this.players = names.map((name, slot) => this.makePlayer(slot, name, starts[slot]));
   }
 
   private makePlayer(slot: Slot, name: string, at: { x: number; y: number }): ArenaPlayer {

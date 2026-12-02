@@ -32,6 +32,7 @@ const FX_FRAMES = 3;
 const FX_TIME = 0.065;
 
 const HURT_TINT = 0xff9090;
+const OWN_TRACER = 0xfff0a0;
 const LAYER_GAP = 0.01;
 
 interface MarineView {
@@ -456,7 +457,7 @@ export class ArenaScene extends Phaser.Scene {
     const g = this.gfx;
     g.clear();
     for (const t of this.tracers) {
-      g.lineStyle(1, t.slot === this.local ? 0xfff0a0 : 0xff9a40, 0.8 - t.age * 10);
+      g.lineStyle(1, t.slot === this.local ? OWN_TRACER : Phaser.Display.Color.HexStringToColor(teamOf(t.slot).color).color, 0.8 - t.age * 10);
       g.lineBetween(t.x1 * TILE, t.y1 * TILE - GUN_HEIGHT_PX, t.x2 * TILE, t.y2 * TILE - GUN_HEIGHT_PX);
     }
     const me = this.world.players[this.local];

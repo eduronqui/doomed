@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA } from '../src/levels/arena';
-import { ArenaWorld, FRAG_LIMIT, FRAG_LIMITS, RESPAWN_TIME, isFragLimit, type FragLimit } from '../src/sim/arena';
+import { ArenaWorld, FRAG_LIMIT, FRAG_LIMITS, RESPAWN_TIME, isFragLimit, spreadStarts, type FragLimit } from '../src/sim/arena';
 import { parseLevel } from '../src/sim/level';
 import { IDLE_INPUT, type Input } from '../src/sim/world';
 import { encode, parseHostMessage } from '../src/net/protocol';
@@ -134,6 +134,8 @@ describe('arena rules with three players', () => {
   it('a shot hits the nearest player on the line, not the one behind', () => {
     const w = trio();
     const [a, b, c] = w.players;
+    b.x = 6.5;
+    c.x = 12.5;
     b.health = 1;
     c.health = 1;
     const inputs = idle(w);
@@ -147,6 +149,8 @@ describe('arena rules with three players', () => {
   it('respawns away from the nearest living player', () => {
     const w = trio();
     const [a, b, c] = w.players;
+    b.x = 6.5;
+    c.x = 12.5;
     const starts = [...w.spawns];
     b.health = 1;
     const inputs = idle(w);
@@ -182,6 +186,24 @@ describe('arena rules with three players', () => {
     const guest = trio();
     if (msg?.t === 'snap') guest.applySnapshot(msg.snap);
     expect(guest.players.map((p) => p.x)).toEqual(host.players.map((p) => p.x));
+  });
+});
+
+describe('starts', () => {
+  it('puts 2 players in opposite corners of The Pit and 4 players in all four', () => {
+    const corners = (n: number) => new ArenaWorld(ARENA.load(), Array.from({ length: n }, (_, i) => `P${i}`)).players.map((p) => [p.x, p.y]);
+    const two = corners(2);
+    expect(Math.abs(two[0][0] - two[1][0])).toBeGreaterThan(30);
+    expect(Math.abs(two[0][1] - two[1][1])).toBeGreaterThan(15);
+    const four = corners(4);
+    expect(new Set(four.map(([x, y]) => `${x < 20}-${y < 12}`)).size).toBe(4);
+  });
+
+  it('spreads starts by distance, and keeps the map order for the first', () => {
+    const line = [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }];
+    expect(spreadStarts(line, 2)).toEqual([line[0], line[2]]);
+    expect(spreadStarts(line, 3)).toEqual([line[0], line[2], line[1]]);
+    expect(spreadStarts(line, 0)).toEqual([]);
   });
 });
 
