@@ -1,0 +1,25 @@
+src/net/lobby.ts
+  s_2a8c7c78ee9362::t_3684c21c679e94 6-8,27,33,47-51,64,66-69,75,81-82,84,87-92,112
+src/render/versus.ts
+  s_2a8c7c78ee9362::t_b40c179a16b862 40,44,66
+src/ui/screens.ts
+  s_2a8c7c78ee9362::t_a5f5b8fe8eecab 15,238,243-244,261,270,274
+tests/lobby.test.ts
+  s_2a8c7c78ee9362::t_e59bfe1e7bcca3 1-2,29-32,45,93,106-107,111-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cfb9b6da2a26da2cb89c2aa1ec5a95eaf3413717",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
