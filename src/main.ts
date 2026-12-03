@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Sfx } from './render/sfx';
+import { Sfx, wakeAudioOnGesture } from './render/sfx';
 import { Music } from './render/music';
 import { GameScene, VIEW_H, VIEW_W, type GameDeps } from './render/GameScene';
 import { ATLAS, ATLAS_DATA, ATLAS_IMAGE, frameCanvas, key } from './render/atlas';
@@ -24,6 +24,7 @@ class BootScene extends Phaser.Scene {
     const iconNames = [...WEAPON_ORDER.map((w) => key.weaponIcon(w)), ...AMMO_ORDER.map((a) => AMMO_ICON[a]), 'item_redkey', 'item_bluekey', 'item_yellowkey'];
     const canvases = new Map(iconNames.map((name) => [name, frameCanvas(this, name)]));
     const sfx = new Sfx();
+    wakeAudioOnGesture(document, sfx);
     const touch = new TouchControls();
     if (touch.isEnabled) {
       const panel = document.getElementById('panel')!;

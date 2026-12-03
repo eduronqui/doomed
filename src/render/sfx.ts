@@ -6,6 +6,13 @@ const MASTER_VOLUME = 0.55;
 
 type Wave = OscillatorType;
 
+/** Browsers start audio only from these events. A touch pointerdown does not count, so a tap that acts on pointerdown leaves the audio suspended. */
+export const AUDIO_GESTURES = ['touchend', 'pointerup', 'click', 'keydown'] as const;
+
+export function wakeAudioOnGesture(target: Pick<EventTarget, 'addEventListener'>, sfx: Pick<Sfx, 'wake'>): void {
+  for (const type of AUDIO_GESTURES) target.addEventListener(type, () => sfx.wake(), { capture: true, passive: true });
+}
+
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -18,6 +25,7 @@ export class Sfx {
 
   unlock(): void {
     if (!this.ctx) {
+      playThroughSilentSwitch();
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : MASTER_VOLUME;
@@ -28,7 +36,12 @@ export class Sfx {
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
-    void this.ctx.resume();
+    void this.ctx.resume().catch(() => undefined);
+  }
+
+  /** iOS can also suspend a running context, for example after a phone call. */
+  wake(): void {
+    if (this.ctx?.state !== 'running') this.unlock();
   }
 
   toggleMute(): boolean {
@@ -235,4 +248,10 @@ export class Sfx {
     src.start(at, Math.random() * 0.5);
     src.stop(at + dur + 0.02);
   }
+}
+
+/** Without this, iOS mutes Web Audio when the ringer switch is on silent, like a ringtone and not like a video. */
+function playThroughSilentSwitch(): void {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
 }
