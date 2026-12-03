@@ -1,0 +1,21 @@
+src/net/peer.ts
+  s_2a8c7c78ee9362::t_de68d9596e381a 6,38-39,49-50,85-86,104-114
+tests/peer.test.ts
+  s_2a8c7c78ee9362::t_584facf80c9359 1-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c641e932ce8400092d24798ec5985b02a7c4f3c0",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}

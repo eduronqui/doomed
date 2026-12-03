@@ -1,0 +1,23 @@
+README.md
+  s_2a8c7c78ee9362::t_32a160f8723cb0 232-240
+package.json
+  s_2a8c7c78ee9362::t_f9c124f9e437c9 11
+scripts/deploy.mjs
+  s_2a8c7c78ee9362::t_f1786d3c61908c 1-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ad1a05e6ce83a6cfaff2a69407ad0f7d1cd4a6b7",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}

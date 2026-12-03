@@ -1,0 +1,21 @@
+docs/ideas.md
+  s_2a8c7c78ee9362::t_edfc0b15c6b046 17
+docs/multiplayer.md
+  s_2a8c7c78ee9362::t_0f65fd369dd797 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "62876447df6b9ce50e2ced829e17b7b490374b10",
+  "prompts": {},
+  "sessions": {
+    "s_2a8c7c78ee9362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3746391-e6bf-4550-9ab6-4f2ba27218f2",
+        "model": "unknown"
+      },
+      "human_author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
