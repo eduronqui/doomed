@@ -1,0 +1,18 @@
+src/main.ts
+  h_c8144e9885d225 2,27
+src/render/sfx.ts
+  h_c8144e9885d225 9-15,28,39-44,252-257
+tests/sfx.test.ts
+  h_c8144e9885d225 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "02f69ee7ef739da85b13a191f42cd49bfc109b28",
+  "prompts": {},
+  "humans": {
+    "h_c8144e9885d225": {
+      "author": "Edu Ronqui <edu.ronqui@gmail.com>"
+    }
+  }
+}
